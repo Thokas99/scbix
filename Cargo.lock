@@ -35,7 +35,7 @@ dependencies = [
  "rustc-hash",
  "thiserror 2.0.21",
  "thousands",
- "wide 1.7.1",
+ "wide 1.8.0",
 ]
 
 [[package]]
@@ -51,6 +51,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cab112f0a86d568ea0e627cc1d6be74a1e9cd55214684db5561995f6dad897c6"
 dependencies = [
  "num-traits",
+]
+
+[[package]]
+name = "approx"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b26ef1abb587d09002f7f3167b3fffc877cbcbb4639fb6c1a701579b4510757a"
+dependencies = [
+ "paste",
 ]
 
 [[package]]
@@ -103,37 +112,35 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
 name = "bixverse-core"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec7875b3b0265afbb3741b4867df7d1b55d07912d6a5bad12fcabb3629aa2716"
+version = "0.14.1"
+source = "git+https://github.com/bixverse/bixverse-rs?rev=75c446c2d6365900f3414f8693c8a7ad032194c3#75c446c2d6365900f3414f8693c8a7ad032194c3"
 dependencies = [
  "ann-search-rs",
- "approx",
+ "approx 0.7.0",
  "bixverse-sparse",
  "document-features",
  "faer",
  "faer-entity",
  "faer-traits",
  "num-traits",
- "rand 0.9.5",
- "rand_distr 0.5.1",
+ "rand 0.10.5",
+ "rand_distr 0.6.0",
  "rayon",
  "rustc-hash",
  "serde",
- "statrs",
+ "statrs 0.19.1",
  "thiserror 2.0.21",
  "thousands",
- "wide 1.7.1",
+ "wide 1.8.0",
 ]
 
 [[package]]
 name = "bixverse-methods"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0f5b19db0784a53e3014ceb66a96026732c9e34036de78332fe3a41d8a1fdd4d"
+version = "0.14.1"
+source = "git+https://github.com/bixverse/bixverse-rs?rev=75c446c2d6365900f3414f8693c8a7ad032194c3#75c446c2d6365900f3414f8693c8a7ad032194c3"
 dependencies = [
  "ann-search-rs",
- "approx",
+ "approx 0.7.0",
  "bixverse-core",
  "bixverse-sparse",
  "document-features",
@@ -141,23 +148,22 @@ dependencies = [
  "faer",
  "num-traits",
  "once_cell",
- "rand 0.9.5",
- "rand_distr 0.5.1",
+ "rand 0.10.5",
+ "rand_distr 0.6.0",
  "rayon",
  "rustc-hash",
  "serde",
- "statrs",
+ "statrs 0.19.1",
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "bixverse-sc"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "af4d474090a8e9ca93d8014c738859c77f4cc8c81c8023603a4525559f9e8c66"
+version = "0.14.1"
+source = "git+https://github.com/bixverse/bixverse-rs?rev=75c446c2d6365900f3414f8693c8a7ad032194c3#75c446c2d6365900f3414f8693c8a7ad032194c3"
 dependencies = [
  "ann-search-rs",
- "approx",
+ "approx 0.7.0",
  "bixverse-core",
  "bixverse-methods",
  "bixverse-sc-data",
@@ -166,23 +172,22 @@ dependencies = [
  "faer",
  "half",
  "indexmap",
- "rand 0.9.5",
+ "rand 0.10.5",
  "rayon",
  "rustc-hash",
  "serde",
- "statrs",
+ "statrs 0.19.1",
  "thiserror 2.0.21",
  "thousands",
- "wide 1.7.1",
+ "wide 1.8.0",
 ]
 
 [[package]]
 name = "bixverse-sc-data"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fa294f1f8ab0d718fcf915488aecfb0a28ddeadafb58185410519235e58ee7cf"
+version = "0.14.1"
+source = "git+https://github.com/bixverse/bixverse-rs?rev=75c446c2d6365900f3414f8693c8a7ad032194c3#75c446c2d6365900f3414f8693c8a7ad032194c3"
 dependencies = [
- "approx",
+ "approx 0.7.0",
  "bincode",
  "bixverse-core",
  "bixverse-sparse",
@@ -198,8 +203,8 @@ dependencies = [
  "memchr",
  "memmap2",
  "num-traits",
- "rand 0.9.5",
- "rand_distr 0.5.1",
+ "rand 0.10.5",
+ "rand_distr 0.6.0",
  "rayon",
  "rustc-hash",
  "serde",
@@ -211,9 +216,8 @@ dependencies = [
 
 [[package]]
 name = "bixverse-sparse"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c8c3bfbf275ee1180b936e0993c6ad4fdf8c175fd17c6fd509ea90e9494fe68f"
+version = "0.14.1"
+source = "git+https://github.com/bixverse/bixverse-rs?rev=75c446c2d6365900f3414f8693c8a7ad032194c3#75c446c2d6365900f3414f8693c8a7ad032194c3"
 dependencies = [
  "bincode",
  "num-traits",
@@ -289,6 +293,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
+name = "chacha20"
+version = "0.10.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06"
+dependencies = [
+ "cfg-if",
+ "cpufeatures",
+ "rand_core 0.10.1",
+]
+
+[[package]]
 name = "chiapos-chacha8"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -354,6 +369,15 @@ name = "coe-rs"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e8f1e641542c07631228b1e0dc04b69ae3c1d58ef65d5691a439711d805c698"
+
+[[package]]
+name = "cpufeatures"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "792875f53bfca91efff5671af88fdc4e2522c9f2252002f23045316c3aaaba4f"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "crc32fast"
@@ -495,18 +519,18 @@ checksum = "e1d926b4d407d372f141f93bb444696142c29d32962ccbd3531117cf3aa0bfa9"
 
 [[package]]
 name = "edge-rs"
-version = "0.5.0"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca64c5d4ad2c2543a8cdabb0ff2bc9803a47bd39970ccc094cf08bfdd8a29958"
+checksum = "ec232fdf7a60de72cd4f81048d2f10d6b4741997cd58302170d031dc6ab9f2ba"
 dependencies = [
  "faer",
  "faer-traits",
  "num-traits",
  "rayon",
  "rustc-hash",
- "statrs",
+ "statrs 0.18.0",
  "thiserror 2.0.21",
- "wide 1.7.1",
+ "wide 1.8.0",
 ]
 
 [[package]]
@@ -859,7 +883,32 @@ dependencies = [
  "cfg-if",
  "libc",
  "r-efi 6.0.0",
+ "rand_core 0.10.1",
 ]
+
+[[package]]
+name = "glam"
+version = "0.30.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "19fc433e8437a212d1b6f1e68c7824af3aed907da60afa994e7f542d18d12aa9"
+
+[[package]]
+name = "glam"
+version = "0.31.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "556f6b2ea90b8d15a74e0e7bb41671c9bdf38cd9f78c284d750b9ce58a2b5be7"
+
+[[package]]
+name = "glam"
+version = "0.32.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f70749695b063ecbf6b62949ccccde2e733ec3ecbbd71d467dca4e5c6c97cca0"
+
+[[package]]
+name = "glam"
+version = "0.33.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "37bfe73dc8ec21f54d181e5a60554327ec3f1c600c455a75ccbfc65d2106a6c4"
 
 [[package]]
 name = "half"
@@ -894,9 +943,9 @@ checksum = "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284"
 
 [[package]]
 name = "indexmap"
-version = "2.14.2"
+version = "2.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
+checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
 dependencies = [
  "equivalent",
  "hashbrown",
@@ -1005,9 +1054,9 @@ dependencies = [
 
 [[package]]
 name = "lz4_flex"
-version = "0.12.3"
+version = "0.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac34a2669aea5e5a89a9c979652342c2ad557af1c690d43251702a924d11cf73"
+checksum = "f56455fff36934a9500d69062aec1c77037179b6f0669e4d5d6b72b84722d6a3"
 dependencies = [
  "twox-hash",
 ]
@@ -1033,9 +1082,9 @@ dependencies = [
 
 [[package]]
 name = "memchr"
-version = "2.8.3"
+version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "memmap2"
@@ -1052,14 +1101,34 @@ version = "0.33.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9d43ddcacf343185dfd6de2ee786d9e8b1c2301622afab66b6c73baf9882abfd"
 dependencies = [
- "approx",
+ "approx 0.5.1",
  "matrixmultiply",
  "num-complex",
  "num-rational",
  "num-traits",
  "rand 0.8.8",
  "rand_distr 0.4.3",
- "simba",
+ "simba 0.9.1",
+ "typenum",
+]
+
+[[package]]
+name = "nalgebra"
+version = "0.35.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "adc43a60c217b0c6ff46e47f26911015ad8d2e5a8be1af668c67e370d99a4346"
+dependencies = [
+ "approx 0.5.1",
+ "glam 0.30.10",
+ "glam 0.31.1",
+ "glam 0.32.1",
+ "glam 0.33.12",
+ "matrixmultiply",
+ "num-complex",
+ "num-rational",
+ "num-traits",
+ "rand 0.10.5",
+ "simba 0.10.2",
  "typenum",
 ]
 
@@ -1510,6 +1579,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "rand"
+version = "0.10.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c3c39e495a89562f371647a166266ac5e2e5e1734a9961edbf41222eab2697d7"
+dependencies = [
+ "chacha20",
+ "getrandom 0.4.3",
+ "rand_core 0.10.1",
+]
+
+[[package]]
 name = "rand_chacha"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1548,6 +1628,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "rand_core"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
+
+[[package]]
 name = "rand_distr"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1565,6 +1651,16 @@ checksum = "6a8615d50dcf34fa31f7ab52692afec947c4dd0ab803cc87cb3b0b4570ff7463"
 dependencies = [
  "num-traits",
  "rand 0.9.5",
+]
+
+[[package]]
+name = "rand_distr"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4d431c2703ccf129de4d45253c03f49ebb22b97d6ad79ee3ecfc7e3f4862c1d8"
+dependencies = [
+ "num-traits",
+ "rand 0.10.5",
 ]
 
 [[package]]
@@ -1654,9 +1750,9 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "rustc-hash"
-version = "2.1.3"
+version = "2.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
+checksum = "ca420ddf5554e546a707e0ecb8bd311d505ee00b40982a7064b8bdc48aa59336"
 
 [[package]]
 name = "rustversion"
@@ -1674,15 +1770,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "safe_arch"
-version = "1.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "42c6efa15875e6ecb39ca61fb0b0c1a40b84fac5a5ffe71eef7d1000c8eb3f5f"
-dependencies = [
- "bytemuck",
-]
-
-[[package]]
 name = "same-file"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1695,8 +1782,10 @@ dependencies = [
 name = "scbix-py"
 version = "0.2.0"
 dependencies = [
+ "bixverse-methods",
  "bixverse-sc",
  "bixverse-sc-data",
+ "edge-rs",
  "faer",
  "numpy",
  "pyo3",
@@ -1717,9 +1806,9 @@ checksum = "1bc711410fbe7399f390ca1c3b60ad0f53f80e95c5eb935e52268a0e2cd49acc"
 
 [[package]]
 name = "serde"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
+checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
  "serde_derive",
@@ -1727,18 +1816,18 @@ dependencies = [
 
 [[package]]
 name = "serde_core"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+checksum = "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
 dependencies = [
  "serde_derive",
 ]
 
 [[package]]
 name = "serde_derive"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1779,11 +1868,23 @@ version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c99284beb21666094ba2b75bbceda012e610f5479dfcc2d6e2426f53197ffd95"
 dependencies = [
- "approx",
+ "approx 0.5.1",
  "num-complex",
  "num-traits",
  "paste",
  "wide 0.7.33",
+]
+
+[[package]]
+name = "simba"
+version = "0.10.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f1a7200d82ff1c7b4235efd12f11e2537a402c91cf83a5cb97ce80eef787fde7"
+dependencies = [
+ "approx 0.5.1",
+ "num-complex",
+ "num-traits",
+ "wide 1.8.0",
 ]
 
 [[package]]
@@ -1817,10 +1918,23 @@ version = "0.18.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2a3fe7c28c6512e766b0874335db33c94ad7b8f9054228ae1c2abd47ce7d335e"
 dependencies = [
- "approx",
- "nalgebra",
+ "approx 0.5.1",
+ "nalgebra 0.33.3",
  "num-traits",
  "rand 0.8.8",
+]
+
+[[package]]
+name = "statrs"
+version = "0.19.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c1837f9a1bd13dabbdbb04489c39451482d3cdd35a6e1a0d0f3570dea2b8c8be"
+dependencies = [
+ "approx 0.5.1",
+ "nalgebra 0.35.0",
+ "num-traits",
+ "rand 0.10.5",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -2147,17 +2261,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0ce5da8ecb62bcd8ec8b7ea19f69a51275e91299be594ea5cc6ef7819e16cd03"
 dependencies = [
  "bytemuck",
- "safe_arch 0.7.4",
+ "safe_arch",
 ]
 
 [[package]]
 name = "wide"
-version = "1.7.1"
+version = "1.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d920ac99c3c8edce110cb8d07dbb324d6d026011dce85b1e9355b70f0adacc4f"
+checksum = "bbd369bff78f02972ae98b7c4f78e737b626266f55d779fb1e40e91babb72a09"
 dependencies = [
  "bytemuck",
- "safe_arch 1.2.0",
 ]
 
 [[package]]

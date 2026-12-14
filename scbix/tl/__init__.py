@@ -11,13 +11,33 @@ from beartype import beartype
 
 from ._doublets import KnnParams, ScdblfinderParams, scdblfinder
 from ._external import EXTERNAL, lazy
+from ._milo import (
+    EdgerParams,
+    MiloDeParams,
+    MiloGroupParams,
+    milo_da,
+    milo_de,
+    milo_group_de,
+    milo_group_markers,
+    milo_group_nhoods,
+    milo_nhoods,
+)
 from ._seacells import SeacellsParams, seacells
 
 __all__ = [
+    "EdgerParams",
     "KnnParams",
+    "MiloDeParams",
+    "MiloGroupParams",
     "ScdblfinderParams",
     "SeacellsParams",
     "bonsai",
+    "milo_da",
+    "milo_de",
+    "milo_group_de",
+    "milo_group_markers",
+    "milo_group_nhoods",
+    "milo_nhoods",
     "nebula",
     "sanity",
     "scdblfinder",

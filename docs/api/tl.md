@@ -115,3 +115,24 @@ targets. A failed fit raises PyO3's `PanicException` and writes no outputs. A sm
 target may succeed.
 
 ::: scbix.tl
+
+## Milo
+
+Neighbourhood differential abundance and expression on a kNN graph, run by
+bixverse-rs. State lives in AnnData: membership in `obsm["milo"]` (cells by
+neighbourhoods, IDs are the columns and never renumbered), everything else in
+`uns["milo"]` (`da`, `nhood_groups`, `de`, `de_nhoods`, `group_markers`,
+`group_de`). Pass `key_added` to keep several runs. Raw counts come from
+`layer=` (string or accessor) and stay sparse.
+
+| step | tests | replicates |
+|---|---|---|
+| `milo_da` | neighbourhood abundance | samples |
+| `milo_de` | genes within each neighbourhood | samples |
+| `milo_group_markers` | one group against another or the rest, paired within sample | cells |
+| `milo_group_de` | a design coefficient within one group | samples |
+
+Groups come from DA on the same data, so group-level results are exploratory.
+`milo_de` follows `uns["milo"]["selected"]` when
+`milo_nhoods(filter_redundant=True)` was used. Designs are numeric sample-level
+model matrices indexed by sample label; pass one of `coef` or `contrast`.

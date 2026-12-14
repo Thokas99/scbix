@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+**Features**
+
+- `tl.milo_nhoods`, `tl.milo_da`, `tl.milo_group_nhoods`, `tl.milo_de`,
+  `tl.milo_group_markers` and `tl.milo_group_de`: Milo neighbourhoods,
+  differential abundance, grouping and MiloDE on AnnData, with the
+  `EdgerParams`, `MiloDeParams` and `MiloGroupParams` parameter classes.
+
+**Dependencies**
+
+- bixverse-sc, bixverse-sc-data and bixverse-methods pinned to the bixverse-rs
+  `dev` merge of PR #155 (`75c446c`) until 0.14.1 is released. edge-rs 0.6.0.
+
 ## 0.2.0
 
 **Breaking**
