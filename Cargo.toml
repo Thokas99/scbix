@@ -1,6 +1,6 @@
 [package]
 name = "scbix-py"
-version = "0.1.3"
+version = "0.2.0"
 edition = "2024"
 authors = ["Gregor Lueg <gregorlueg@me.com>", "Thomas Sirchi <thomasirchi@gmail.com>"]
 license = "MIT"
@@ -16,9 +16,9 @@ crate-type = ["cdylib"]
 [dependencies]
 numpy = "0.29"
 pyo3 = { version = "0.29", features = ["extension-module", "abi3-py310"] }
-bixverse-sc = { version = "0.13.0", default-features = false }
+bixverse-sc = { version = "0.14.0", default-features = false }
 faer = { version = "0.24.4", default-features = false }
-bixverse-sc-data = "0.13.0"
+bixverse-sc-data = "0.14.0"
 pythonize = "0.29"
 
 [profile.release]
