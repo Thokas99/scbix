@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.4
+
+**Breaking**
+
+- `KnnParams.ef_budget` is replaced by `epsilon`, the NN-Descent search bound
+  relaxation for queries against an index. bixverse-sc 0.14 dropped
+  `ef_budget`.
+
+**Features**
+
+- `KnnParams(knn_method="pipnn")` builds the kNN graph with PiPNN for
+  `tl.scdblfinder` and `tl.seacells`, tuned by `pipnn_r` and
+  `pipnn_ef_search`.
+
+**Dependencies**
+
+- bixverse-sc and bixverse-sc-data 0.14.0.
+
 ## 0.1.3
 
 **Features**
