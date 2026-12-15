@@ -114,4 +114,31 @@ Bixverse's greedy initialisation can fail for some embeddings and metacell
 targets. A failed fit raises PyO3's `PanicException` and writes no outputs. A smaller
 target may succeed.
 
+## Hotspot
+
+Hotspot (DeTomaso and Yosef, 2021) scores genes for autocorrelation over the
+cell neighbour graph, correlates the informative ones pairwise and clusters
+them into modules. Three steps, as in `bixverse.pathways`:
+
+1. `hotspot_autocor` reads raw counts from `adata.layers["counts"]` (same rules
+   as scDblFinder) and the graph `sc.pp.neighbors` wrote under
+   `neighbors_key`. Every cell needs the same number of neighbours: rerun
+   `sc.pp.neighbors` after subsetting cells. Geary's C, Z-score, p-value and
+   FDR go to `var["hotspot_c"]`, `_z`, `_pval` and `_fdr`.
+2. `hotspot_gene_cor` correlates the genes you pass, on the counts and graph
+   of step 1. Memory grows with the square of the gene count, so pick the
+   autocorrelated genes. Z-scores and correlations go to
+   `uns["hotspot"]["gene_cor"]`.
+3. `hotspot_modules` clusters the pair Z-scores into
+   `var["hotspot_module"]` (missing for unassigned genes). It reruns at a new
+   `fdr_threshold` or `min_size` without recomputing step 2.
+
+Each step records its settings in `uns["hotspot"]`. Rerunning step 1 clears
+the later results. Steps 2 and 3 refuse to run when the cells changed since
+step 1 (reordering is fine) or when genes of step 2 are no longer in
+`var_names`. Gene names must be unique. `HotspotParams` sets the null model
+and edge weights with bixverse defaults; the neighbour search fields of
+`bixverse.params.HotspotParams` are absent because the graph comes from
+scanpy.
+
 ::: scbix.tl

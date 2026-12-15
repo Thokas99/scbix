@@ -50,3 +50,25 @@ def scdblfinder_adata(scdblfinder_counts):
     adata.obs_names = [f"cell_{i}" for i in range(matrix.shape[0])]
     adata.var_names = [f"gene_{i}" for i in range(matrix.shape[1])]
     return adata
+
+
+@pytest.fixture
+def hotspot_adata(adata_neighbors) -> ad.AnnData:
+    """300 cells x 50 genes of Poisson counts on the ``adata_neighbors`` graph.
+
+    Genes ``g0``..``g4`` follow the first principal component, so they vary
+    smoothly over the graph; the rest are noise.
+    """
+    rng = np.random.default_rng(11)
+    pc = adata_neighbors.obsm["X_pca"][:, 0]
+    rates = np.full((pc.size, 50), 2.0)
+    rates[:, :5] = np.exp(pc)[:, None]
+    a = ad.AnnData(
+        np.zeros((pc.size, 50), dtype=np.float32),
+        obsm={"X_pca": adata_neighbors.obsm["X_pca"]},
+        obsp={"distances": adata_neighbors.obsp["distances"]},
+        uns={"neighbors": adata_neighbors.uns["neighbors"]},
+    )
+    a.var_names = [f"g{i}" for i in range(50)]
+    a.layers["counts"] = sparse.csr_matrix(rng.poisson(rates), dtype=np.int32)
+    return a

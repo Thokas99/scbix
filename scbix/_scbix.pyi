@@ -18,6 +18,35 @@ def scdblfinder(
     seed: int,
     verbose: int,
 ) -> dict[str, object]: ...
+def hotspot_autocor(
+    data: NDArray[np.uint32],
+    indices: NDArray[np.int32],
+    indptr: NDArray[np.int64],
+    shape: tuple[int, int],
+    is_csr: bool,
+    knn_indices: NDArray[np.uint32],
+    knn_dist: NDArray[np.float32],
+    params: dict[str, object],
+    genes: NDArray[np.uint32],
+    verbose: int,
+) -> dict[str, NDArray[np.generic]]: ...
+def hotspot_gene_cor(
+    data: NDArray[np.uint32],
+    indices: NDArray[np.int32],
+    indptr: NDArray[np.int64],
+    shape: tuple[int, int],
+    is_csr: bool,
+    knn_indices: NDArray[np.uint32],
+    knn_dist: NDArray[np.float32],
+    params: dict[str, object],
+    genes: NDArray[np.uint32],
+    verbose: int,
+) -> dict[str, NDArray[np.float64]]: ...
+def hotspot_modules(
+    z: NDArray[np.float64],
+    fdr_threshold: float,
+    min_size: int,
+) -> NDArray[np.float64]: ...
 
 class _SeacellsResult(TypedDict):
     assignments: NDArray[np.uintp]

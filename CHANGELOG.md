@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.1
+
+**Features**
+
+- `tl.hotspot_autocor`, `tl.hotspot_gene_cor` and `tl.hotspot_modules` run
+  bixverse's Hotspot on raw counts and the `sc.pp.neighbors` graph: per-gene
+  autocorrelation, pairwise gene Z-scores and gene modules. `HotspotParams`
+  mirrors `bixverse.params.HotspotParams` without the neighbour search fields.
+
+**Fixes**
+
+- Count validation errors no longer name scDblFinder for every tool.
+
 ## 0.2.0
 
 **Breaking**
