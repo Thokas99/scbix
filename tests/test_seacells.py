@@ -31,7 +31,7 @@ def test_parameter_defaults_match_bixverse():
 
 
 @pytest.mark.parametrize(
-    "method", ["kmknn", "exhaustive", "hnsw", "annoy", "nndescent", "ivf"]
+    "method", ["kmknn", "exhaustive", "hnsw", "annoy", "nndescent", "pipnn", "ivf"]
 )
 def test_knn_methods(cells, method):
     assert (

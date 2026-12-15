@@ -4670,6 +4670,7 @@ nebula = [
 dev = [
     { name = "ann-search" },
     { name = "bonsai-rs", extra = ["anndata"] },
+    { name = "click" },
     { name = "edge-rs", extra = ["anndata"], marker = "python_full_version >= '3.11'" },
     { name = "manifolds-rs", extra = ["anndata"] },
     { name = "maturin" },
@@ -4721,6 +4722,7 @@ provides-extras = ["all", "bonsai", "knn", "manifolds", "nebula"]
 dev = [
     { name = "ann-search", specifier = ">=0.8.0" },
     { name = "bonsai-rs", extras = ["anndata"], specifier = ">=0.4.0" },
+    { name = "click", specifier = ">=8.1" },
     { name = "edge-rs", extras = ["anndata"], marker = "python_full_version >= '3.11'", specifier = ">=0.2.0" },
     { name = "manifolds-rs", extras = ["anndata"], specifier = ">=0.7.3" },
     { name = "maturin", specifier = ">=1.15,<2.0" },

@@ -45,6 +45,7 @@ dev = [
     "maturin>=1.15,<2.0",
     "pytest>=8",
     "ruff>=0.9",
+    "click>=8.1",
     "ty>=0.0.1",
     "ann-search>=0.8.0",
     "manifolds-rs[anndata]>=0.7.3",
@@ -99,6 +100,8 @@ select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
 known-first-party = ["scbix"]
 
 [tool.ty.src]
+# Match CI. Benchmarks and vignettes use optional development dependencies.
+include = ["scbix"]
 # The executed notebooks are generated from the jupytext sources next to them.
 exclude = ["docs/vignettes/*.ipynb"]
 
