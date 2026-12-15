@@ -1,6 +1,6 @@
 """Tools, scanpy style: `fn(adata, *, ..., key_added=..., copy=False)`.
 
-`umap` and `tsne` (manifolds-rs), `nebula` (edge-rs), `sanity` and `bonsai`
+`umap` and `tsne` (manifolds-rs), `nebula`, `edger` and `edger_binomial` (edge-rs), `sanity` and `bonsai`
 (bonsai-rs) are the sibling wheels' own AnnData functions, imported on first
 access so their extras stay optional.
 """
@@ -18,6 +18,8 @@ __all__ = [
     "ScdblfinderParams",
     "SeacellsParams",
     "bonsai",
+    "edger",
+    "edger_binomial",
     "nebula",
     "sanity",
     "scdblfinder",
@@ -28,7 +30,7 @@ __all__ = [
 
 if TYPE_CHECKING:
     from bonsai_rs._anndata import bonsai, sanity
-    from edge_rs import nebula
+    from edge_rs import edger, edger_binomial, nebula
     from manifolds_rs import tsne, umap
 
 

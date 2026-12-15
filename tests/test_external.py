@@ -25,7 +25,7 @@ SIBLINGS = [
     ("sanity", bs.anndata.sanity),
 ]
 if er is not None:
-    SIBLINGS.append(("nebula", er.nebula))
+    SIBLINGS += [(n, getattr(er, n)) for n in ("nebula", "edger", "edger_binomial")]
 
 
 @pytest.mark.parametrize(("name", "fn"), SIBLINGS)
@@ -38,7 +38,9 @@ def test_reexport_is_the_sibling_function(name: str, fn: object) -> None:
     [
         ("umap", "manifolds"),
         ("tsne", "manifolds"),
-        ("nebula", "nebula"),
+        ("nebula", "edge"),
+        ("edger", "edge"),
+        ("edger_binomial", "edge"),
         ("bonsai", "bonsai"),
         ("sanity", "bonsai"),
     ],
@@ -95,3 +97,32 @@ def test_sanity_and_bonsai_name_cells() -> None:
     tree = sb.tl.bonsai(a)
     assert tree.cell_names.equals(a.obs_names)
     assert np.asarray(tree.nodes["is_leaf"]).sum() == a.n_obs
+
+
+@pytest.mark.skipif(er is None, reason="edge-rs needs Python >= 3.11")
+def test_edger_binomial_counts_cells_per_sample() -> None:
+    rng = np.random.default_rng(0)
+    n = 600
+    obs = pd.DataFrame(
+        {
+            "donor": rng.choice([f"d{i}" for i in range(8)], n),
+            "type": rng.choice(["a", "b", "c"], n),
+        }
+    )
+    obs["cond"] = np.where(obs["donor"].isin(["d0", "d1", "d2", "d3"]), "x", "y")
+    a = ad.AnnData(X=sparse.csr_matrix((n, 2), dtype=np.float32), obs=obs)
+    res = sb.tl.edger_binomial(
+        a, "~ cond", sample_key="donor", groupby="type", coef="cond[T.y]"
+    )
+    assert list(res["feature_id"]) == ["a", "b", "c"]
+    assert res["prop"].sum() == pytest.approx(1.0)
+
+
+@pytest.mark.skipif(er is None, reason="edge-rs needs Python >= 3.11")
+def test_edger_takes_lfc() -> None:
+    rng = np.random.default_rng(1)
+    counts = rng.poisson(rng.gamma(2.0, 50.0, 200), (8, 200)).astype(np.float32)
+    obs = pd.DataFrame({"cond": ["x", "y"] * 4}, index=[f"s{i}" for i in range(8)])
+    a = ad.AnnData(X=counts, obs=obs, layers={"sum": counts})
+    res = sb.tl.edger(a, "~ cond", coef="cond[T.y]", lfc=1.0)
+    assert {"log_fc", "p_value", "fdr"} <= set(res.columns)

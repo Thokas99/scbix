@@ -14,13 +14,26 @@ cover the estimators and every keyword argument passed through.
     options:
       show_root_full_path: false
 
-## NEBULA
+## NEBULA, edgeR and quasi-binomial abundance
 
-From [edge-rs](https://bixverse.github.io/edge-rs/), extra `nebula`.
-`scbix.tl.nebula` is this function. edge-rs needs Python 3.11 or later, so on
-3.10 the extra installs nothing.
+From [edge-rs](https://bixverse.github.io/edge-rs/), extra `edge` (`nebula` is
+kept as an alias). `scbix.tl.nebula`, `scbix.tl.edger` and
+`scbix.tl.edger_binomial` are these functions. edge-rs needs Python 3.11 or
+later, so on 3.10 the extra installs nothing.
+
+`edger` takes pseudobulk: aggregate the cells per sample first with
+`scanpy.get.aggregate`. `edger_binomial` takes cells (`sample_key`, `groupby`)
+or a sample by population count table. In both, the samples are the replicates.
 
 ::: edge_rs.nebula
+    options:
+      show_root_full_path: false
+
+::: edge_rs.edger
+    options:
+      show_root_full_path: false
+
+::: edge_rs.edger_binomial
     options:
       show_root_full_path: false
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+**Features**
+
+- `tl.edger` and `tl.edger_binomial` from edge-rs 0.4.0: edgeR quasi-likelihood
+  on pseudobulk (with `lfc` and `upshot` thresholds) and edgeR's quasi-binomial
+  differential abundance of populations between samples.
+- The `edge` extra carries all three edge-rs tools. `nebula` stays as an alias.
+- edge-rs 0.4.0 or later is required.
+
 ## 0.2.0
 
 **Breaking**

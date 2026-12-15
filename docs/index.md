@@ -14,7 +14,7 @@ results back to h5ad.
 | function | from | extra | status |
 |---|---|---|---|
 | `tl.umap`, `tl.tsne` | [manifolds-rs](https://bixverse.github.io/manifolds-rs/) | `manifolds` | shipped |
-| [`tl.nebula`](api/tl.md#nebula) | [edge-rs](https://bixverse.github.io/edge-rs/) | `nebula` | shipped |
+| [`tl.nebula`, `tl.edger`, `tl.edger_binomial`](api/tl.md#nebula-edger-and-quasi-binomial-abundance) | [edge-rs](https://bixverse.github.io/edge-rs/) | `edge` | shipped |
 | [`tl.sanity`, `tl.bonsai`](api/tl.md#sanity-and-bonsai) | [bonsai-rs](https://bixverse.github.io/bonsai-rs/) | `bonsai` | shipped |
 | [`tl.scdblfinder`](api/tl.md#scdblfinder) | bixverse | none | shipped |
 | [`tl.seacells`](api/tl.md#seacells) | bixverse | none | shipped |
@@ -27,13 +27,13 @@ docstring, maintained there.
 ```bash
 uv add scbix                 # scDblFinder and SEACells
 uv add 'scbix[manifolds]'    # UMAP and t-SNE
-uv add 'scbix[nebula]'       # NEBULA, Python 3.11 or later
+uv add 'scbix[edge]'         # NEBULA, edgeR, quasi-binomial; Python 3.11 or later
 uv add 'scbix[bonsai]'       # Sanity and Bonsai
 uv add 'scbix[all]'          # everything
 ```
 
 Call a function without its extra and you get an `ImportError` naming it.
-edge-rs needs Python 3.11, so on 3.10 the `nebula` extra installs nothing and
+edge-rs needs Python 3.11, so on 3.10 the `edge` extra installs nothing and
 `sb.tl.nebula` says why.
 
 ## Quick start

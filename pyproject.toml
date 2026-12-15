@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "scbix"
-description = "Rust implementations of single cell methods for AnnData: UMAP and t-SNE via manifolds-rs, NEBULA via edge-rs, Sanity and Bonsai via bonsai-rs, scDblFinder and SEACells via Bixverse, and kNN estimators from ann-search."
+description = "Rust implementations of single cell methods for AnnData: UMAP and t-SNE via manifolds-rs, NEBULA, edgeR and edgeR quasi-binomial via edge-rs, Sanity and Bonsai via bonsai-rs, scDblFinder and SEACells via Bixverse, and kNN estimators from ann-search."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [
@@ -32,13 +32,14 @@ Repository = "https://github.com/bixverse/scbix"
 [project.optional-dependencies]
 # `scbix.tl.umap` / `scbix.tl.tsne`.
 manifolds = ["manifolds-rs[anndata]>=0.7.3"]
-# `scbix.tl.nebula`. edge-rs needs Python >= 3.11; on 3.10 the extra installs nothing.
-nebula = ["edge-rs[anndata]>=0.2.0; python_version >= '3.11'"]
+# `scbix.tl.nebula`, `edger` and `edger_binomial`. edge-rs needs Python >= 3.11; on 3.10 the extra installs nothing.
+edge = ["edge-rs[anndata]>=0.4.0; python_version >= '3.11'"]
+nebula = ["scbix[edge]"]  # the extra's former name
 # `scbix.tl.sanity` / `scbix.tl.bonsai`.
 bonsai = ["bonsai-rs[anndata]>=0.4.0"]
 # `scbix.knn`.
 knn = ["ann-search>=0.8.0"]
-all = ["scbix[manifolds,nebula,bonsai,knn]"]
+all = ["scbix[manifolds,edge,bonsai,knn]"]
 
 [dependency-groups]
 dev = [
@@ -49,7 +50,7 @@ dev = [
     "ty>=0.0.1",
     "ann-search>=0.8.0",
     "manifolds-rs[anndata]>=0.7.3",
-    "edge-rs[anndata]>=0.2.0; python_version >= '3.11'",
+    "edge-rs[anndata]>=0.4.0; python_version >= '3.11'",
     "bonsai-rs[anndata]>=0.4.0",
 ]
 # mkdocstrings reads the installed package: `maturin develop --release` first.
@@ -59,7 +60,7 @@ docs = [
     "mkdocs-material>=9.5",
     "mkdocstrings[python]>=0.27",
     "manifolds-rs[anndata]>=0.7.3",
-    "edge-rs[anndata]>=0.2.0; python_version >= '3.11'",
+    "edge-rs[anndata]>=0.4.0; python_version >= '3.11'",
     "bonsai-rs[anndata]>=0.4.0",
 ]
 # Executes `docs/vignettes/*.py` into their `.ipynb` twins: `dev/vignettes.py`.

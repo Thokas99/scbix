@@ -40,12 +40,12 @@ The extras pull in the sibling wheels:
 | extra | adds | from |
 |---|---|---|
 | `manifolds` | `tl.umap`, `tl.tsne` | manifolds-rs |
-| `nebula` | `tl.nebula` | edge-rs, Python 3.11 or later |
+| `edge` (alias `nebula`) | `tl.nebula`, `tl.edger`, `tl.edger_binomial` | edge-rs, Python 3.11 or later |
 | `bonsai` | `tl.sanity`, `tl.bonsai` | bonsai-rs |
 | `knn` | `knn.HnswIndex`, `knn.IvfIndex`, `knn.PipnnIndex`, `knn.NNDescentIndex`, `knn.ExhaustiveIndex` | ann-search |
 
 Accessing a function without its extra raises an `ImportError` naming the extra.
-On Python 3.10 the `nebula` extra installs nothing, since edge-rs needs 3.11.
+On Python 3.10 the `edge` extra installs nothing, since edge-rs needs 3.11.
 
 From source, with a Rust toolchain:
 
