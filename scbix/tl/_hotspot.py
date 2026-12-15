@@ -145,7 +145,8 @@ def hotspot_autocor(
         The annotated copy when ``copy=True``, otherwise ``None``. Writes
         Geary's C, Z-score, p-value and FDR to ``var[f"{key_added}_c"]``,
         ``_z``, ``_pval`` and ``_fdr``, and the run settings to
-        ``uns[key_added]["params"]``.
+        ``uns[key_added]["params"]``. Drops the earlier gene correlations and
+        ``var[f"{key_added}_module"]``.
 
     Raises:
         ValueError: If the counts are not non-negative integers, or the
@@ -167,6 +168,9 @@ def hotspot_autocor(
         column = np.full(adata.n_vars, np.nan)
         column[order] = np.asarray(result[name], dtype=np.float64)
         target.var[f"{key_added}{suffix}"] = column
+    # A rerun invalidates the downstream modules along with `uns[key_added]`.
+    stale = f"{key_added}_module"
+    target.var = target.var[[c for c in target.var.columns if c != stale]]
     target.uns[key_added] = {
         "params": {**params, "layer": layer, "neighbors_key": neighbors_key},
         "cells": _cell_set(adata),

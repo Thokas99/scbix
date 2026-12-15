@@ -226,6 +226,38 @@ def test_modules_groups_structured_genes(hotspot_adata):
     assert "modules_params" in a.uns["hotspot"]
 
 
+@pytest.mark.parametrize("key", ["hotspot", "custom"])
+@pytest.mark.parametrize("copy", [False, True])
+def test_autocor_rerun_drops_stale_modules(hotspot_adata, key, copy):
+    a = hotspot_adata
+    sb.tl.hotspot_autocor(a, key_added=key, verbose=False)
+    sb.tl.hotspot_gene_cor(a, genes=_STRUCTURED + _NOISE, key_added=key, verbose=False)
+    sb.tl.hotspot_modules(a, min_size=3, key_added=key)
+    a.var["unrelated"] = 1
+
+    out = sb.tl.hotspot_autocor(a, key_added=key, copy=copy, verbose=False)
+    done, untouched = (out, a) if copy else (a, None)
+
+    assert f"{key}_module" not in done.var
+    assert "gene_cor" not in done.uns[key]
+    assert "unrelated" in done.var
+    assert f"{key}_c" in done.var
+    if copy:  # the input keeps its results
+        assert f"{key}_module" in untouched.var
+        assert "gene_cor" in untouched.uns[key]
+
+
+def test_autocor_failure_keeps_previous_results(hotspot_adata):
+    a = _with_gene_cor(hotspot_adata)
+    sb.tl.hotspot_modules(a, min_size=3)
+    a.layers["counts"] = a.layers["counts"] * 0.5
+    with pytest.raises(ValueError):
+        sb.tl.hotspot_autocor(a, verbose=False)
+
+    assert "hotspot_module" in a.var
+    assert "gene_cor" in a.uns["hotspot"]
+
+
 def test_modules_requires_gene_cor(hotspot_adata):
     sb.tl.hotspot_autocor(hotspot_adata, verbose=False)
 
