@@ -110,19 +110,6 @@ fn run_hotspot<R: Send, E: Display>(
     .map_err(PyValueError::new_err)
 }
 
-/// Gene indices as `usize`.
-///
-/// ### Params
-///
-/// * `genes` - Gene indices from Python
-///
-/// ### Returns
-///
-/// The indices, or an error for a non-contiguous array.
-fn gene_indices(genes: &PyReadonlyArray1<'_, u32>) -> PyResult<Vec<usize>> {
-    Ok(genes.as_slice()?.iter().map(|&g| g as usize).collect())
-}
-
 /// Gene by gene matrix as a NumPy-ready array.
 ///
 /// ### Params
@@ -167,7 +154,7 @@ pub(crate) fn hotspot_autocor<'py>(
     genes: PyReadonlyArray1<'py, u32>,
     verbose: usize,
 ) -> PyResult<Bound<'py, PyDict>> {
-    let genes = gene_indices(&genes)?;
+    let genes: Vec<usize> = genes.as_slice()?.iter().map(|&g| g as usize).collect();
     let res = run_hotspot(
         py,
         &data,
@@ -215,7 +202,7 @@ pub(crate) fn hotspot_gene_cor<'py>(
     genes: PyReadonlyArray1<'py, u32>,
     verbose: usize,
 ) -> PyResult<Bound<'py, PyDict>> {
-    let genes = gene_indices(&genes)?;
+    let genes: Vec<usize> = genes.as_slice()?.iter().map(|&g| g as usize).collect();
     let res = run_hotspot(
         py,
         &data,

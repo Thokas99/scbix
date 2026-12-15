@@ -263,7 +263,7 @@ def test_counts_validation_rejects_non_counts(scdblfinder_adata, bad_count):
     matrix[0, 0] = bad_count
     invalid.layers["counts"] = matrix
 
-    with pytest.raises(ValueError, match="non-negative integer counts"):
+    with pytest.raises(ValueError, match="non-negative integers"):
         _counts(invalid, "counts")
 
 

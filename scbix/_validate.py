@@ -129,6 +129,6 @@ def _validate_count_values(values: np.ndarray) -> None:
         kind == "f"
         and (not np.all(np.isfinite(values)) or np.any(values != np.floor(values)))
     ):
-        raise ValueError("counts must be finite, non-negative integer counts")
+        raise ValueError("counts must be finite, non-negative integers")
     if np.any(values >= 2**32):
         raise ValueError("counts must fit in uint32")
