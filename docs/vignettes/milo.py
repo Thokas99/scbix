@@ -17,7 +17,7 @@
 #
 # Data: the Tal1 chimera mouse embryo (2,889 cells, 300 genes, 4 samples) from
 # [MiloDE](https://github.com/MarioniLab/miloDE). Export it once with
-# `Rscript export_milo_embryo.R sce_mouseEmbryo.rda embryo/`. Install `scbix`,
+# `Rscript export_milo_embryo.R sce_mouseEmbryo.rda data/embryo/`. Install `scbix`,
 # `scanpy` and `matplotlib`.
 
 # %%
@@ -38,7 +38,7 @@ import scbix as sb
 # arm.
 
 # %%
-d = "embryo/"
+d = "data/embryo/"
 obs = pd.read_csv(d + "obs.csv", index_col=0).astype({"sample": str})
 var = pd.read_csv(d + "var.csv", index_col=0)
 counts = sparse.csr_matrix(io.mmread(d + "counts.mtx").T.astype(np.float32))
