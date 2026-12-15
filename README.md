@@ -6,11 +6,11 @@
 # scbix
 
 scbix brings Rust implementations of single cell methods to AnnData, in memory
-and scanpy style: doublet detection via scDblFinder, SEACells metacells, Hotspot gene
-modules, UMAP
-and t-SNE from [manifolds-rs](https://github.com/bixverse/manifolds-rs),
-NEBULA from [edge-rs](https://github.com/bixverse/edge-rs) and Sanity/Bonsai
-from [bonsai-rs](https://github.com/bixverse/bonsai-rs), with optional GPU
+and scanpy style: doublet detection via scDblFinder, SEACells metacells,
+Hotspot gene modules, UMAP and t-SNE from
+[manifolds-rs](https://github.com/bixverse/manifolds-rs), NEBULA from
+[edge-rs](https://github.com/bixverse/edge-rs) and Sanity/Bonsai from
+[bonsai-rs](https://github.com/bixverse/bonsai-rs), with optional GPU
 acceleration via wgpu.
 
 scbix works on data that fits in memory. For atlas-scale data,
