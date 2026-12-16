@@ -75,8 +75,9 @@ def rank_genes_groups(
       ``False``). P-values use the normal approximation.
     * ``logfoldchanges`` follows Scanpy, ``log2((expm1(mean_group) + 1e-9) /
       (expm1(mean_other) + 1e-9))``, with the means taken over the same
-      log1p CP10k values (``ln1p(count / library_size * 1e4)``) the ranks use. It is computed for every
-      gene, tested or not, and is not changed by ``min_proportion``.
+      log1p CP10k values (``ln1p(count / library_size * 1e4)``) the ranks use.
+      It is computed for every gene, tested or not, and is not changed by
+      ``min_proportion``.
     * Adjusted p-values are Benjamini-Hochberg over the tested genes.
 
     Args:

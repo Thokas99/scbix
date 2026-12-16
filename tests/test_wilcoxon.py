@@ -270,7 +270,8 @@ for reference in ("rest", "a"):
         a.layers["counts"] = matrix
         scbix.tl.rank_genes_groups(a, "grp", reference=reference, as_csc=as_csc)
         res = a.uns["rank_genes_groups"]["logfoldchanges"]
-        np.save(f"{out}_{reference}_{name}.npy", np.stack([res[k] for k in res.dtype.names]))
+        table = np.stack([res[k] for k in res.dtype.names])
+        np.save(f"{out}_{reference}_{name}.npy", table)
 """
 
 
