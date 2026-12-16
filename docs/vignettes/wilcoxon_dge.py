@@ -15,7 +15,7 @@
 #   (Scanpy defaults to `False`).
 #
 # `logfoldchanges` is Scanpy's `log2` fold change, computed from the same
-# log-CPM values.
+# log1p CP10k values.
 
 # %%
 import warnings

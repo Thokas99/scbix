@@ -1,5 +1,9 @@
 """Wilcoxon DGE: Scanpy and illico parity, Scanpy compatibility and validation."""
 
+import os
+import subprocess
+import sys
+
 import anndata as ad
 import numpy as np
 import pandas as pd
@@ -78,7 +82,7 @@ def test_matches_scanpy(adata, fmt, reference):
 def test_matches_scipy_on_engine_layer(adata, reference):
     """On the layer the engine ranks, scipy agrees to numerical precision.
 
-    The ~1e-3 gap to Scanpy is f32 rounding of log-CPM creating or breaking
+    The ~1e-3 gap to Scanpy is f32 rounding of log1p CP10k creating or breaking
     ties, not the test: ranking the identical f32 layer closes it.
     """
     stats = pytest.importorskip("scipy.stats")
@@ -231,3 +235,58 @@ def test_csc_conversion_is_exact(adata, reference):
             )
     for field in ("pts", "pts_rest"):
         pd.testing.assert_frame_equal(out[True][field], out[False][field])
+
+
+_LFC_SCRIPT = """
+import sys
+
+import os
+import subprocess
+import sys
+
+import anndata as ad
+import numpy as np
+import pandas as pd
+from scipy import sparse
+
+import scbix
+
+out = sys.argv[1]
+rng = np.random.default_rng(1)
+n, g = 9000, 200  # more than two blocks of 4096 cells
+labels = rng.choice(["a", "b", "c"], n, p=[0.5, 0.3, 0.2])
+counts = rng.poisson(rng.gamma(1.0, 0.7, g)[None, :] * np.ones((n, 1)))
+counts[:, -5:] = 0
+variants = {
+    "csr_nocsc": (sparse.csr_matrix(counts), False),
+    "csr_csc": (sparse.csr_matrix(counts), True),
+    "csc": (sparse.csc_matrix(counts), True),
+}
+for reference in ("rest", "a"):
+    for name, (matrix, as_csc) in variants.items():
+        a = ad.AnnData(sparse.csr_matrix(counts))
+        a.obs["grp"] = pd.Categorical(labels)
+        a.var_names = [f"G{i}" for i in range(g)]
+        a.layers["counts"] = matrix
+        scbix.tl.rank_genes_groups(a, "grp", reference=reference, as_csc=as_csc)
+        res = a.uns["rank_genes_groups"]["logfoldchanges"]
+        np.save(f"{out}_{reference}_{name}.npy", np.stack([res[k] for k in res.dtype.names]))
+"""
+
+
+def test_logfoldchanges_bit_identical_across_threads_and_layouts(tmp_path):
+    """The fold change does not depend on the thread count or the sparse layout."""
+    for threads in ("1", "4"):
+        env = {**os.environ, "RAYON_NUM_THREADS": threads}
+        subprocess.run(
+            [sys.executable, "-c", _LFC_SCRIPT, str(tmp_path / f"t{threads}")],
+            env=env,
+            check=True,
+            timeout=600,
+        )
+    for reference in ("rest", "a"):
+        base = (tmp_path / f"t1_{reference}_csr_nocsc.npy").read_bytes()
+        for threads in ("1", "4"):
+            for name in ("csr_nocsc", "csr_csc", "csc"):
+                path = tmp_path / f"t{threads}_{reference}_{name}.npy"
+                assert path.read_bytes() == base, (threads, reference, name)

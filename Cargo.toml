@@ -20,6 +20,7 @@ bixverse-sc = { version = "0.14.0", default-features = false }
 faer = { version = "0.24.4", default-features = false }
 bixverse-sc-data = "0.14.0"
 pythonize = "0.29"
+rayon = "1.12"
 
 [profile.release]
 lto = "thin"

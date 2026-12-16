@@ -13,8 +13,9 @@ use numpy::{
     ndarray::{Array2, ArrayView1},
 };
 use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict};
+use rayon::prelude::*;
 
-/// Library-size target of the derived log-CPM layer the ranks are taken on.
+/// Library-size target of the derived log1p CP10k layer the ranks are taken on.
 const STORE_TARGET: f32 = 10_000.0;
 
 /// Test alternative; Scanpy's Wilcoxon is two-sided only.
@@ -71,12 +72,19 @@ impl Tables {
     }
 }
 
-/// Per-label sums of `ln1p(count / library_size * STORE_TARGET)`, `(n_labels, n_genes)`.
+/// Cells per partial sum in [`label_log_sums`].
 ///
-/// `labels` gives each cell's label. Sums accumulate in ascending cell order
-/// per gene, so CSR and CSC input of the same matrix give identical bits.
-/// Serial on purpose: a parallel reduction would make the bits depend on the
-/// thread count.
+/// Fixed, never derived from the thread count: it fixes the floating point
+/// summation order, so the result is bit-identical at any thread count.
+const CHUNK_CELLS: usize = 4096;
+
+/// Per-label sums of `ln1p(count / library_size * STORE_TARGET)`, `(n_genes, n_labels)`.
+///
+/// `labels` gives each cell's label. For every gene and label the values are
+/// summed in ascending cell order within blocks of [`CHUNK_CELLS`] cells, and the
+/// block sums are then added in block order. CSR parallelises over blocks of
+/// rows, CSC over genes, and both follow that same order, so CSR and CSC input
+/// of the same matrix (CSC with sorted indices) give identical bits.
 fn label_log_sums(
     values: &[u32],
     indices: &[i32],
@@ -86,40 +94,84 @@ fn label_log_sums(
     labels: &[usize],
     n_labels: usize,
 ) -> Array2<f64> {
-    let mut library = vec![0u64; n_cells];
-    if is_csr {
-        for (cell, run) in indptr.windows(2).enumerate() {
-            library[cell] = values[run[0]..run[1]].iter().map(|&v| u64::from(v)).sum();
-        }
+    let library: Vec<u64> = if is_csr {
+        (0..n_cells)
+            .into_par_iter()
+            .map(|cell| {
+                values[indptr[cell]..indptr[cell + 1]]
+                    .iter()
+                    .map(|&v| u64::from(v))
+                    .sum()
+            })
+            .collect()
     } else {
+        let mut library = vec![0u64; n_cells];
         let nnz = indptr[n_genes];
         for (&cell, &v) in indices[..nnz].iter().zip(&values[..nnz]) {
             library[cell as usize] += u64::from(v);
         }
-    }
+        library
+    };
     let scale: Vec<f64> = library
         .iter()
         .map(|&lib| f64::from(STORE_TARGET) / lib as f64)
         .collect();
-    let mut sums = Array2::<f64>::zeros((n_labels, n_genes));
-    for (major, run) in indptr.windows(2).enumerate() {
-        for k in run[0]..run[1] {
-            let (cell, gene) = if is_csr {
-                (major, indices[k] as usize)
-            } else {
-                (indices[k] as usize, major)
-            };
-            sums[(labels[cell], gene)] += (f64::from(values[k]) * scale[cell]).ln_1p();
+    let term = |k: usize, cell: usize| (f64::from(values[k]) * scale[cell]).ln_1p();
+
+    let mut sums = vec![0.0f64; n_genes * n_labels];
+    if is_csr {
+        let partials: Vec<Vec<f64>> = (0..n_cells.div_ceil(CHUNK_CELLS))
+            .into_par_iter()
+            .map(|chunk| {
+                let mut part = vec![0.0f64; n_genes * n_labels];
+                let cells = chunk * CHUNK_CELLS..((chunk + 1) * CHUNK_CELLS).min(n_cells);
+                for cell in cells {
+                    for k in indptr[cell]..indptr[cell + 1] {
+                        part[indices[k] as usize * n_labels + labels[cell]] += term(k, cell);
+                    }
+                }
+                part
+            })
+            .collect();
+        for part in &partials {
+            for (total, p) in sums.iter_mut().zip(part) {
+                *total += p;
+            }
         }
+    } else {
+        sums.par_chunks_mut(n_labels)
+            .enumerate()
+            .for_each(|(gene, total)| {
+                let mut part = vec![0.0f64; n_labels];
+                let mut chunk = 0;
+                for (k, &cell) in indices
+                    .iter()
+                    .enumerate()
+                    .take(indptr[gene + 1])
+                    .skip(indptr[gene])
+                {
+                    let cell = cell as usize;
+                    if cell / CHUNK_CELLS != chunk {
+                        for (t, p) in total.iter_mut().zip(part.iter_mut()) {
+                            *t += std::mem::take(p);
+                        }
+                        chunk = cell / CHUNK_CELLS;
+                    }
+                    part[labels[cell]] += term(k, cell);
+                }
+                for (t, p) in total.iter_mut().zip(&part) {
+                    *t += p;
+                }
+            });
     }
-    sums
+    Array2::from_shape_vec((n_genes, n_labels), sums).expect("sums has n_genes * n_labels entries")
 }
 
 /// Scanpy's `logfoldchanges`: `log2((expm1(mean_group) + 1e-9) / (expm1(mean_other) + 1e-9))`,
-/// with the means taken over the log-CPM values, for group `row`.
+/// with the means taken over the log1p CP10k values, for group `row`.
 ///
 /// `other` is the label of the reference group, or `None` for every cell outside
-/// the group.
+/// the group. `sums` is `(n_genes, n_labels)`, see [`label_log_sums`].
 fn log2_fold_changes(
     sums: &Array2<f64>,
     counts: &[usize],
@@ -128,11 +180,10 @@ fn log2_fold_changes(
 ) -> Vec<f32> {
     let n_group = counts[row] as f64;
     let n_other = other.map_or(counts.iter().sum::<usize>() - counts[row], |l| counts[l]) as f64;
-    (0..sums.ncols())
+    (0..sums.nrows())
         .map(|gene| {
-            let group = sums[(row, gene)];
-            let other_sum =
-                other.map_or_else(|| sums.column(gene).sum() - group, |l| sums[(l, gene)]);
+            let group = sums[(gene, row)];
+            let other_sum = other.map_or_else(|| sums.row(gene).sum() - group, |l| sums[(gene, l)]);
             let up = (group / n_group).exp_m1() + 1e-9;
             let down = (other_sum / n_other).exp_m1() + 1e-9;
             (up / down).log2() as f32

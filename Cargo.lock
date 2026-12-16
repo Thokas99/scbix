@@ -1701,6 +1701,7 @@ dependencies = [
  "numpy",
  "pyo3",
  "pythonize",
+ "rayon",
 ]
 
 [[package]]
