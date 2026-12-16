@@ -1,0 +1,154 @@
+"""Wilcoxon DGE: Scanpy and illico parity, Scanpy compatibility and validation."""
+
+import anndata as ad
+import numpy as np
+import pandas as pd
+import pytest
+from scipy import sparse
+
+import scbix
+
+pytestmark = pytest.mark.native
+
+# The engine ranks ln1p(count / lib * 1e4) in f32 and Scanpy in f64, so scores
+# agree to single precision rather than machine epsilon.
+SCORE_ATOL = 5e-3
+P_ATOL = 5e-3
+
+
+@pytest.fixture
+def adata() -> ad.AnnData:
+    """900 cells, three unbalanced groups, ties, a marker block and zero genes."""
+    rng = np.random.default_rng(0)
+    n, g = 900, 120
+    labels = rng.choice(["a", "b", "c"], n, p=[0.6, 0.3, 0.1])
+    rate = rng.gamma(1.0, 0.5, g) * (rng.random(g) < 0.7)
+    rate = np.tile(rate, (n, 1))
+    rate[np.ix_(labels == "b", np.arange(20))] *= 4
+    counts = rng.poisson(rate).astype(np.float32)
+    counts[:, -5:] = 0
+    a = ad.AnnData(sparse.csr_matrix(counts))
+    a.obs["grp"] = pd.Categorical(labels)
+    a.var_names = [f"G{i}" for i in range(g)]
+    a.layers["counts"] = sparse.csr_matrix(counts)
+    return a
+
+
+def _scanpy_reference(adata, **kwargs):
+    sc = pytest.importorskip("scanpy")
+    ref = adata.copy()
+    sc.pp.normalize_total(ref, target_sum=1e4)
+    sc.pp.log1p(ref)
+    sc.tl.rank_genes_groups(
+        ref, "grp", method="wilcoxon", tie_correct=True, use_raw=False, **kwargs
+    )
+    return sc, ref
+
+
+@pytest.mark.parametrize("fmt", [sparse.csr_matrix, sparse.csc_matrix, np.asarray])
+@pytest.mark.parametrize("reference", ["rest", "a"])
+def test_matches_scanpy(adata, fmt, reference):
+    """Scores, p-values and rankings agree for sparse and dense input."""
+    sc, ref = _scanpy_reference(adata, reference=reference)
+    adata.layers["counts"] = fmt(adata.layers["counts"].toarray())
+    scbix.tl.rank_genes_groups(adata, "grp", reference=reference)
+    for group in ref.uns["rank_genes_groups"]["names"].dtype.names:
+        want = sc.get.rank_genes_groups_df(ref, group).set_index("names")
+        got = sc.get.rank_genes_groups_df(adata, group).set_index("names")
+        got = got.loc[want.index]
+        tested = want["scores"].ne(0) | want["pvals"].lt(1)
+        for col, atol in [("scores", SCORE_ATOL), ("pvals", P_ATOL)]:
+            np.testing.assert_allclose(got[col][tested], want[col][tested], atol=atol)
+        # Tied scores can swap, so compare the non-tied head of the ranking.
+        head = want.index[:10]
+        assert set(got.sort_values("scores", ascending=False).index[:10]) == set(head)
+
+
+def test_matches_illico(adata):
+    """illico, without continuity correction, is the same test."""
+    illico = pytest.importorskip("illico")
+    sc = pytest.importorskip("scanpy")
+    ref = adata.copy()
+    sc.pp.normalize_total(ref, target_sum=1e4)
+    sc.pp.log1p(ref)
+    theirs = illico.asymptotic_wilcoxon(
+        ref, is_log1p=True, group_keys="grp", use_continuity=False
+    )
+    scbix.tl.rank_genes_groups(adata, "grp")
+    for group in ["a", "b", "c"]:
+        ours = sc.get.rank_genes_groups_df(adata, group).set_index("names")
+        want = theirs.loc[group]
+        want.index = want.index.astype(str)
+        want = want.loc[ours.index]
+        ok = want["p_value"].notna() & ours["pvals"].notna()
+        np.testing.assert_allclose(ours["pvals"][ok], want["p_value"][ok], atol=P_ATOL)
+
+
+def test_scanpy_downstream(adata):
+    """Scanpy's extraction and plotting functions read the result."""
+    sc = pytest.importorskip("scanpy")
+    pytest.importorskip("matplotlib").use("Agg")
+    scbix.tl.rank_genes_groups(adata, "grp", n_genes=15, pts=True)
+    frame = sc.get.rank_genes_groups_df(adata, "b", pval_cutoff=0.05, log2fc_min=0)
+    assert {"names", "scores", "pvals", "pvals_adj", "logfoldchanges"} <= set(frame)
+    assert adata.uns["rank_genes_groups"]["names"].shape == (15,)
+    sc.pl.rank_genes_groups(adata, show=False)
+    sc.pl.rank_genes_groups_dotplot(adata, n_genes=3, show=False, standard_scale="var")
+
+
+def test_unselected_groups_stay_in_rest(adata):
+    """`groups` subsets the output, not the "rest" comparison cells."""
+    scbix.tl.rank_genes_groups(adata, "grp", key_added="all")
+    scbix.tl.rank_genes_groups(adata, "grp", groups=["b"], key_added="sub")
+    full, sub = adata.uns["all"], adata.uns["sub"]
+    assert sub["names"].dtype.names == ("b",)
+    np.testing.assert_array_equal(sub["names"]["b"], full["names"]["b"])
+    np.testing.assert_allclose(sub["scores"]["b"], full["scores"]["b"])
+
+
+def test_zero_genes_and_copy(adata):
+    """All-zero genes are kept with score 0 and p = 1; `copy` leaves the input alone."""
+    out = scbix.tl.rank_genes_groups(adata, "grp", copy=True)
+    assert out is not None
+    assert "rank_genes_groups" not in adata.uns
+    res = out.uns["rank_genes_groups"]
+    zero = np.isin(res["names"]["a"], [f"G{i}" for i in range(115, 120)])
+    assert zero.sum() == 5
+    for field, value in [("scores", 0.0), ("pvals", 1.0), ("pvals_adj", 1.0)]:
+        np.testing.assert_array_equal(res[field]["a"][zero], value)
+
+
+def test_min_proportion_masks_genes(adata):
+    scbix.tl.rank_genes_groups(adata, "grp", min_proportion=0.5)
+    assert np.isnan(adata.uns["rank_genes_groups"]["pvals"]["a"]).any()
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"groupby": "missing"}, "not found"),
+        ({"groups": ["zzz"]}, "not categories"),
+        ({"reference": "zzz"}, "not categories"),
+        ({"tie_correct": False}, "tie_correct"),
+        ({"n_genes": 0}, "n_genes"),
+        ({"min_proportion": 2.0}, "min_proportion"),
+    ],
+)
+def test_invalid_arguments(adata, kwargs, message):
+    kwargs = {"groupby": "grp", **kwargs}
+    with pytest.raises(ValueError, match=message):
+        scbix.tl.rank_genes_groups(adata, **kwargs)  # ty: ignore[invalid-argument-type]
+
+
+def test_singleton_group_rejected(adata):
+    adata.obs["grp"] = pd.Categorical(
+        ["solo"] + ["x"] * (adata.n_obs - 1), categories=["solo", "x"]
+    )
+    with pytest.raises(ValueError, match="at least 2 cells"):
+        scbix.tl.rank_genes_groups(adata, "grp")
+
+
+def test_rejects_log_normalised_input(adata):
+    adata.layers["counts"] = adata.layers["counts"] * 0.5
+    with pytest.raises(ValueError, match="integer"):
+        scbix.tl.rank_genes_groups(adata, "grp")

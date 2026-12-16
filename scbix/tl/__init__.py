@@ -18,6 +18,7 @@ from ._hotspot import (
     hotspot_modules,
 )
 from ._seacells import SeacellsParams, seacells
+from ._wilcoxon import rank_genes_groups
 
 __all__ = [
     "HotspotParams",
@@ -29,6 +30,7 @@ __all__ = [
     "hotspot_gene_cor",
     "hotspot_modules",
     "nebula",
+    "rank_genes_groups",
     "sanity",
     "scdblfinder",
     "seacells",

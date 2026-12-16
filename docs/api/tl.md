@@ -142,3 +142,13 @@ and edge weights with bixverse defaults; the neighbour search fields of
 scanpy.
 
 ::: scbix.tl
+
+## rank_genes_groups
+
+Wilcoxon (Mann-Whitney U) marker genes from bixverse, in the layout of
+`scanpy.tl.rank_genes_groups(method="wilcoxon")`. It takes raw integer counts
+and ranks the log-CPM it derives itself; ties are always corrected and
+`logfoldchanges` is a difference of mean `ln1p` CPM. See the
+[vignette](../vignettes/wilcoxon_dge.ipynb) for the comparison with Scanpy.
+
+::: scbix.tl.rank_genes_groups

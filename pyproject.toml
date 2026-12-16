@@ -51,6 +51,10 @@ dev = [
     "manifolds-rs[anndata]>=0.7.3",
     "edge-rs[anndata]>=0.2.0; python_version >= '3.11'",
     "bonsai-rs[anndata]>=0.4.0",
+    # Reference implementations for tests/test_wilcoxon.py and benchmarks/wilcoxon_dge.py.
+    "scanpy>=1.13; python_version >= '3.13'",
+    "illico>=0.7; python_version >= '3.13'",
+    "click>=8.1",
 ]
 # mkdocstrings reads the installed package: `maturin develop --release` first.
 docs = [

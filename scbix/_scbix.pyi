@@ -61,3 +61,24 @@ def seacells(
     params: dict[str, object],
     seed: int,
 ) -> _SeacellsResult: ...
+
+class _WilcoxonResult(TypedDict):
+    lfc: NDArray[np.float32]
+    auroc: NDArray[np.float32]
+    pts: NDArray[np.float32]
+    pts_rest: NDArray[np.float32]
+    scores: NDArray[np.float64]
+    pvals: NDArray[np.float64]
+    pvals_adj: NDArray[np.float64]
+
+def wilcoxon_dge(
+    data: NDArray[np.uint32],
+    indices: NDArray[np.int32],
+    indptr: NDArray[np.int64],
+    shape: tuple[int, int],
+    is_csr: bool,
+    groups: list[list[int]],
+    reference: list[int] | None,
+    min_proportion: float,
+    verbose: int,
+) -> _WilcoxonResult: ...
