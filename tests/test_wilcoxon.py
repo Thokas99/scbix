@@ -57,11 +57,50 @@ def test_matches_scanpy(adata, fmt, reference):
         got = sc.get.rank_genes_groups_df(adata, group).set_index("names")
         got = got.loc[want.index]
         tested = want["scores"].ne(0) | want["pvals"].lt(1)
-        for col, atol in [("scores", SCORE_ATOL), ("pvals", P_ATOL)]:
+        for col, atol in [
+            ("scores", SCORE_ATOL),
+            ("pvals", P_ATOL),
+            ("pvals_adj", P_ATOL),
+        ]:
             np.testing.assert_allclose(got[col][tested], want[col][tested], atol=atol)
         # Tied scores can swap, so compare the non-tied head of the ranking.
         head = want.index[:10]
         assert set(got.sort_values("scores", ascending=False).index[:10]) == set(head)
+
+
+@pytest.mark.parametrize("reference", ["rest", "a"])
+def test_matches_scipy_on_engine_layer(adata, reference):
+    """On the layer the engine ranks, scipy agrees to numerical precision.
+
+    The ~1e-3 gap to Scanpy is f32 rounding of log-CPM creating or breaking
+    ties, not the test: ranking the identical f32 layer closes it.
+    """
+    stats = pytest.importorskip("scipy.stats")
+    counts = adata.layers["counts"].toarray().astype(np.float64)
+    lognorm = np.log1p(counts / counts.sum(axis=1, keepdims=True) * 1e4)
+    # Round to f32 as the engine does, then widen: scipy computes in the input dtype.
+    lognorm = lognorm.astype(np.float32).astype(np.float64)
+    labels = adata.obs["grp"].to_numpy()
+    scbix.tl.rank_genes_groups(adata, "grp", reference=reference)
+    res = adata.uns["rank_genes_groups"]
+    expressed = np.flatnonzero(counts.sum(axis=0) > 0)
+    for group in res["names"].dtype.names:
+        in_group = labels == group
+        other = ~in_group if reference == "rest" else labels == reference
+        got = pd.Series(res["pvals"][group], index=res["names"][group])
+        want = stats.mannwhitneyu(
+            lognorm[in_group][:, expressed],
+            lognorm[other][:, expressed],
+            method="asymptotic",
+            use_continuity=False,
+        ).pvalue
+        got = got.loc[[f"G{i}" for i in expressed]].to_numpy()
+        z = pd.Series(res["scores"][group], index=res["names"][group])
+        far = np.abs(z.loc[[f"G{i}" for i in expressed]].to_numpy()) > 6
+        # bixverse-core's `z_scores_to_pval` is exact to ~1e-7 up to |z| = 6 but
+        # uses a two-term tail series beyond it (~3 / z^4 relative error).
+        np.testing.assert_allclose(got[~far], want[~far], rtol=1e-5)
+        np.testing.assert_allclose(got[far], want[far], rtol=5e-3)
 
 
 def test_matches_illico(adata):
@@ -104,6 +143,19 @@ def test_unselected_groups_stay_in_rest(adata):
     assert sub["names"].dtype.names == ("b",)
     np.testing.assert_array_equal(sub["names"]["b"], full["names"]["b"])
     np.testing.assert_allclose(sub["scores"]["b"], full["scores"]["b"])
+
+
+def test_unlabelled_cells_stay_in_rest(adata):
+    """As in Scanpy, cells without a label are never tested but remain in "rest"."""
+    sc = pytest.importorskip("scanpy")
+    labels = adata.obs["grp"].astype(object)
+    labels.iloc[:30] = np.nan
+    adata.obs["grp"] = labels.astype("category")
+    _, ref = _scanpy_reference(adata)
+    scbix.tl.rank_genes_groups(adata, "grp")
+    want = sc.get.rank_genes_groups_df(ref, "b").set_index("names")
+    got = sc.get.rank_genes_groups_df(adata, "b").set_index("names").loc[want.index]
+    np.testing.assert_allclose(got["scores"], want["scores"], atol=SCORE_ATOL)
 
 
 def test_zero_genes_and_copy(adata):

@@ -54,7 +54,7 @@ def rank_genes_groups(
     Args:
         adata: In-memory AnnData with raw integer counts.
         groupby: ``obs`` column defining the groups. Cells with a missing value
-            are ignored.
+            are never tested, but, as in Scanpy, count as "rest".
         groups: ``"all"`` or the categories to test.
         reference: ``"rest"`` (every other cell, including cells in groups not
             listed in ``groups``) or one category to compare against.
@@ -107,15 +107,17 @@ def rank_genes_groups(
 
     matrix, genes = _counts(adata, _layer_key(layer))
     if reference == "rest":
-        # One pass over every category, so "rest" is every other cell.
-        tested = list(range(len(categories)))
+        # One pass over every category, so "rest" is every other cell. Cells
+        # without a label are an extra untested group: Scanpy keeps them in "rest".
+        unlabelled = np.flatnonzero(codes < 0)
+        every = [*members, *([unlabelled] if unlabelled.size else [])]
         res = _scbix.wilcoxon_dge(
             matrix.data,
             matrix.indices.astype(np.int32, copy=False),
             matrix.indptr.astype(np.int64, copy=False),
             matrix.shape,
             matrix.format == "csr",
-            [members[i].tolist() for i in tested],
+            [m.tolist() for m in every],
             None,
             min_proportion,
             int(verbose),
