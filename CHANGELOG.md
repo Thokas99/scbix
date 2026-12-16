@@ -10,7 +10,7 @@
   `sc.pl.rank_genes_groups*` read it. One versus rest or against a reference
   group, Benjamini-Hochberg adjusted p-values, Scanpy's `log2` fold change.
   Ties are always corrected; `tie_correct=False` raises. Non-integer input
-  raises. CSR counts are converted to CSC by default (`as_csc=False` skips the
+  raises. CSR counts are converted to CSC by default (`low_memory=True` skips the
   copy and gives identical results).
 
 ## 0.2.1

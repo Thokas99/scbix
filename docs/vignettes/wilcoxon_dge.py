@@ -48,7 +48,7 @@ adata.obs["leiden"] = work.obs["leiden"]
 #
 # `layer="counts"` is the default. Unlisted groups stay in the "rest" cells.
 # CSR counts are converted to CSC first because the test reads gene by gene;
-# `as_csc=False` skips the copy and gives identical results, more slowly.
+# `low_memory=True` skips the copy and gives identical results, more slowly.
 
 # %%
 sb.tl.rank_genes_groups(adata, "leiden", pts=True)

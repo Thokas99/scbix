@@ -16,7 +16,7 @@ import time
 
 import click
 
-ENGINES = ("scbix", "scanpy", "illico")
+ENGINES = ("scbix", "scbix-low-memory", "scanpy", "illico")
 
 
 def simulate(n_cells: int, n_genes: int, n_groups: int, seed: int):
@@ -43,18 +43,42 @@ def simulate(n_cells: int, n_genes: int, n_groups: int, seed: int):
     return adata
 
 
-def run_engine(engine: str, adata, threads: int) -> tuple[float, float]:
-    """One one-vs-rest DGE call over every gene: `(preprocessing_s, test_s)`.
+def scbix_steps(adata) -> dict[str, float]:
+    """Time scbix's input handling on its own: validation and CSR to CSC.
+
+    These repeat work the call below does, so `validate_s + convert_s` is a
+    share of that call's time, not an addition to it.
+    """
+    from scbix._validate import _counts
+    from scbix.tl._wilcoxon import _check_raw_counts
+
+    start = time.perf_counter()
+    _check_raw_counts(adata, "counts")
+    matrix, _ = _counts(adata, "counts")
+    validate = time.perf_counter() - start
+    start = time.perf_counter()
+    if matrix.format == "csr":
+        matrix.tocsc()
+    return {"validate_s": validate, "convert_s": time.perf_counter() - start}
+
+
+def run_engine(engine: str, adata, threads: int) -> tuple[float, float, dict]:
+    """One one-vs-rest DGE call over every gene: `(preprocessing_s, test_s, extra)`.
 
     Scanpy and illico rank log-normalised `X`; scbix derives that layer from
-    the counts, so its preprocessing time is zero by construction.
+    the counts, so its preprocessing time is zero by construction. `extra`
+    holds scbix's validation and conversion times (`scbix-low-memory` skips the
+    conversion in the call, but the step is still timed here for reference).
     """
-    if engine == "scbix":
+    if engine.startswith("scbix"):
         import scbix
 
+        extra = scbix_steps(adata)
         start = time.perf_counter()
-        scbix.tl.rank_genes_groups(adata, "group")
-        return 0.0, time.perf_counter() - start
+        scbix.tl.rank_genes_groups(
+            adata, "group", low_memory=engine == "scbix-low-memory"
+        )
+        return 0.0, time.perf_counter() - start, extra
     import scanpy as sc
 
     start = time.perf_counter()
@@ -74,7 +98,7 @@ def run_engine(engine: str, adata, threads: int) -> tuple[float, float]:
             n_threads=threads,
             use_continuity=False,
         )
-    return prep, time.perf_counter() - start
+    return prep, time.perf_counter() - start, {}
 
 
 def rss_mib(field: str) -> float:
@@ -124,7 +148,7 @@ def main(cells, genes, n_groups, seed, threads, fmt, repeat, data, engine, outpu
             baseline = rss_mib("VmRSS")
             runs.append(run_engine(engine, work, n_threads))
             peaks.append(rss_mib("VmHWM") - baseline)
-        warm = sorted(test for _, test in runs[1:])
+        warm = sorted(test for _, test, _ in runs[1:])
         click.echo(
             json.dumps(
                 {
@@ -132,6 +156,7 @@ def main(cells, genes, n_groups, seed, threads, fmt, repeat, data, engine, outpu
                     "warm_test_median_s": warm[len(warm) // 2],
                     "prep_s": runs[1][0],
                     "peak_delta_mib": max(peaks),
+                    **runs[-1][2],
                 }
             )
         )

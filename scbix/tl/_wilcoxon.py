@@ -52,7 +52,7 @@ def rank_genes_groups(
     tie_correct: bool = True,
     corr_method: Literal["benjamini-hochberg"] = "benjamini-hochberg",
     min_proportion: float = 0.0,
-    as_csc: bool = True,
+    low_memory: bool = False,
     pts: bool = False,
     key_added: str = "rank_genes_groups",
     copy: bool = False,
@@ -93,11 +93,13 @@ def rank_genes_groups(
         corr_method: Multiple-testing correction, Benjamini-Hochberg only.
         min_proportion: Test only genes expressed in at least this fraction of
             the group or the comparison cells. ``0.0`` tests every gene.
-        as_csc: Convert CSR counts to CSC first. The one-vs-rest test reads
-            gene by gene, and that is 2 to 4 times faster from 4 threads up on
-            CSC, for the price of one extra copy of the sparse buffers. The
-            results are identical, so set ``False`` to save the memory. Has no
-            effect against a reference group, which reads cell by cell.
+        low_memory: By default CSR counts are converted to CSC first, because
+            the one-vs-rest test reads gene by gene and is 2 to 4 times faster on
+            CSC from 4 threads up. The copy needs about 8 bytes per stored count
+            on top of the input (roughly 440 MiB for 57 million counts). Set
+            ``True`` to skip it and read the CSR counts as they are. The results
+            are identical either way. Against a reference group the test reads
+            cell by cell, so the flag has no effect there.
         pts: Also store ``pts`` and ``pts_rest``, the fractions of expressing
             cells, as data frames.
         key_added: Key in ``adata.uns``.
@@ -141,7 +143,10 @@ def rank_genes_groups(
 
     _check_raw_counts(adata, _layer_key(layer))
     matrix, genes = _counts(adata, _layer_key(layer))
-    if as_csc and reference == "rest" and matrix.format == "csr":
+    # shortcut: scipy's tocsc() is a single-threaded copy. Switch to
+    # InMemoryCounts::with_minor_cache once a released bixverse-sc-data has it
+    # (bixverse-rs 2ed395ec, unreleased as of 0.14.0).
+    if not low_memory and reference == "rest" and matrix.format == "csr":
         matrix = matrix.tocsc()
     if reference == "rest":
         # One pass over every category, so "rest" is every other cell. Cells

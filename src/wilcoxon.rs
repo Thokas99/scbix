@@ -78,13 +78,21 @@ impl Tables {
 /// summation order, so the result is bit-identical at any thread count.
 const CHUNK_CELLS: usize = 4096;
 
+/// Blocks computed in parallel before their sums are added to the accumulator.
+///
+/// Bounds the partial tables of the CSR path to `GROUP_BLOCKS * n_genes *
+/// n_labels` doubles. Fixed for the same reason as [`CHUNK_CELLS`]; the block
+/// sums are still added strictly in block order, so it does not change a bit.
+const GROUP_BLOCKS: usize = 16;
+
 /// Per-label sums of `ln1p(count / library_size * STORE_TARGET)`, `(n_genes, n_labels)`.
 ///
 /// `labels` gives each cell's label. For every gene and label the values are
 /// summed in ascending cell order within blocks of [`CHUNK_CELLS`] cells, and the
 /// block sums are then added in block order. CSR parallelises over blocks of
-/// rows, CSC over genes, and both follow that same order, so CSR and CSC input
-/// of the same matrix (CSC with sorted indices) give identical bits.
+/// rows, [`GROUP_BLOCKS`] at a time, and CSC over genes. Both follow that same
+/// order, so CSR and CSC input of the same matrix (CSC with sorted indices) give
+/// identical bits.
 fn label_log_sums(
     values: &[u32],
     indices: &[i32],
@@ -120,22 +128,25 @@ fn label_log_sums(
 
     let mut sums = vec![0.0f64; n_genes * n_labels];
     if is_csr {
-        let partials: Vec<Vec<f64>> = (0..n_cells.div_ceil(CHUNK_CELLS))
-            .into_par_iter()
-            .map(|chunk| {
-                let mut part = vec![0.0f64; n_genes * n_labels];
-                let cells = chunk * CHUNK_CELLS..((chunk + 1) * CHUNK_CELLS).min(n_cells);
-                for cell in cells {
-                    for k in indptr[cell]..indptr[cell + 1] {
-                        part[indices[k] as usize * n_labels + labels[cell]] += term(k, cell);
+        let n_blocks = n_cells.div_ceil(CHUNK_CELLS);
+        for first in (0..n_blocks).step_by(GROUP_BLOCKS) {
+            let partials: Vec<Vec<f64>> = (first..(first + GROUP_BLOCKS).min(n_blocks))
+                .into_par_iter()
+                .map(|block| {
+                    let mut part = vec![0.0f64; n_genes * n_labels];
+                    let cells = block * CHUNK_CELLS..((block + 1) * CHUNK_CELLS).min(n_cells);
+                    for cell in cells {
+                        for k in indptr[cell]..indptr[cell + 1] {
+                            part[indices[k] as usize * n_labels + labels[cell]] += term(k, cell);
+                        }
                     }
+                    part
+                })
+                .collect();
+            for part in &partials {
+                for (total, p) in sums.iter_mut().zip(part) {
+                    *total += p;
                 }
-                part
-            })
-            .collect();
-        for part in &partials {
-            for (total, p) in sums.iter_mut().zip(part) {
-                *total += p;
             }
         }
     } else {
