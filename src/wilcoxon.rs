@@ -261,7 +261,9 @@ pub(crate) fn wilcoxon_dge<'py>(
                 }
             }
             counts[n_labels - 1] = labels.iter().filter(|&&l| l == n_labels - 1).count();
+            let start = std::time::Instant::now();
             let sums = label_log_sums(values, indices, &indptr, is_csr, shape, &labels, n_labels);
+            let sums_s = start.elapsed().as_secs_f64();
             let matrix = InMemoryCounts::new(
                 values,
                 indices,
@@ -275,11 +277,14 @@ pub(crate) fn wilcoxon_dge<'py>(
             )
             .map_err(|err| err.to_string())?;
             let mut tables = Tables::new(groups.len(), shape.1);
+            let start = std::time::Instant::now();
             let other = reference.as_ref().map(|_| groups.len());
             for row in 0..groups.len() {
                 let lfc = log2_fold_changes(&sums, &counts, row, other);
                 tables.lfc.row_mut(row).assign(&ArrayView1::from(&lfc));
             }
+            let sums_s = sums_s + start.elapsed().as_secs_f64();
+            let start = std::time::Instant::now();
             match &reference {
                 None => {
                     let results = calculate_dge_one_vs_rest_mann_whitney(
@@ -309,6 +314,12 @@ pub(crate) fn wilcoxon_dge<'py>(
                         tables.fill(row, &res);
                     }
                 }
+            }
+            if std::env::var_os("SCBIX_TIMING").is_some() {
+                eprintln!(
+                    "scbix-timing fold_change_s={sums_s:.4} engine_s={:.4}",
+                    start.elapsed().as_secs_f64()
+                );
             }
             Ok(tables)
         })

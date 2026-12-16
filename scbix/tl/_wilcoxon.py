@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import sys
+import time
 from typing import Literal
 
 import numpy as np
@@ -141,13 +144,19 @@ def rank_genes_groups(
     if not selected or small:
         raise ValueError(f"need groups with at least 2 cells; too small: {small}")
 
+    timing = os.environ.get("SCBIX_TIMING") is not None
+    start = time.perf_counter()
     _check_raw_counts(adata, _layer_key(layer))
     matrix, genes = _counts(adata, _layer_key(layer))
+    validate_s = time.perf_counter() - start
+    start = time.perf_counter()
     # shortcut: scipy's tocsc() is a single-threaded copy. Switch to
     # InMemoryCounts::with_minor_cache once a released bixverse-sc-data has it
     # (bixverse-rs 2ed395ec, unreleased as of 0.14.0).
     if not low_memory and reference == "rest" and matrix.format == "csr":
         matrix = matrix.tocsc()
+    convert_s = time.perf_counter() - start
+    start = time.perf_counter()
     if reference == "rest":
         # One pass over every category, so "rest" is every other cell. Cells
         # without a label are an extra untested group: Scanpy keeps them in "rest".
@@ -178,6 +187,13 @@ def rank_genes_groups(
             int(verbose),
         )
         rows = list(range(len(selected)))
+
+    if timing:  # opt-in stage timer for benchmarks; Rust prints its own stages
+        print(
+            f"scbix-timing validate_s={validate_s:.4f} convert_s={convert_s:.4f} "
+            f"call_s={time.perf_counter() - start:.4f}",
+            file=sys.stderr,
+        )
 
     # Scanpy orders genes by descending score; untested genes (NaN) go last.
     scores = res["scores"][rows]
