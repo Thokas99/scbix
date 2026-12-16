@@ -8,7 +8,10 @@ use bixverse_sc::sc_analysis::dge_pathway_scores::{
     DgeMannWhitneyRes, calculate_dge_grps_mann_whitney, calculate_dge_one_vs_rest_mann_whitney,
 };
 use bixverse_sc_data::store::in_memory::{InMemoryCounts, NormLayer};
-use numpy::{IntoPyArray, PyReadonlyArray1, ndarray::Array2};
+use numpy::{
+    IntoPyArray, PyReadonlyArray1,
+    ndarray::{Array2, ArrayView1},
+};
 use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict};
 
 /// Library-size target of the derived log-CPM layer the ranks are taken on.
@@ -19,7 +22,7 @@ const ALTERNATIVE: &str = "twosided";
 
 /// Genes-wide result matrices, one row per tested group.
 struct Tables {
-    /// Mean log-CPM difference.
+    /// Scanpy's log2 fold change, see [`log2_fold_changes`].
     lfc: Array2<f32>,
     /// AUROC of the group against the comparison cells.
     auroc: Array2<f32>,
@@ -58,7 +61,6 @@ impl Tables {
             .enumerate()
             .filter_map(|(gene, &keep)| keep.then_some(gene));
         for (i, gene) in kept.enumerate() {
-            self.lfc[(row, gene)] = res.lfc[i];
             self.auroc[(row, gene)] = res.auroc[i];
             self.pts[(row, gene)] = res.prop1[i];
             self.pts_rest[(row, gene)] = res.prop2[i];
@@ -69,12 +71,81 @@ impl Tables {
     }
 }
 
+/// Per-label sums of `ln1p(count / library_size * STORE_TARGET)`, `(n_labels, n_genes)`.
+///
+/// `labels` gives each cell's label. Sums accumulate in ascending cell order
+/// per gene, so CSR and CSC input of the same matrix give identical bits.
+/// Serial on purpose: a parallel reduction would make the bits depend on the
+/// thread count.
+fn label_log_sums(
+    values: &[u32],
+    indices: &[i32],
+    indptr: &[usize],
+    is_csr: bool,
+    (n_cells, n_genes): (usize, usize),
+    labels: &[usize],
+    n_labels: usize,
+) -> Array2<f64> {
+    let mut library = vec![0u64; n_cells];
+    if is_csr {
+        for (cell, run) in indptr.windows(2).enumerate() {
+            library[cell] = values[run[0]..run[1]].iter().map(|&v| u64::from(v)).sum();
+        }
+    } else {
+        let nnz = indptr[n_genes];
+        for (&cell, &v) in indices[..nnz].iter().zip(&values[..nnz]) {
+            library[cell as usize] += u64::from(v);
+        }
+    }
+    let scale: Vec<f64> = library
+        .iter()
+        .map(|&lib| f64::from(STORE_TARGET) / lib as f64)
+        .collect();
+    let mut sums = Array2::<f64>::zeros((n_labels, n_genes));
+    for (major, run) in indptr.windows(2).enumerate() {
+        for k in run[0]..run[1] {
+            let (cell, gene) = if is_csr {
+                (major, indices[k] as usize)
+            } else {
+                (indices[k] as usize, major)
+            };
+            sums[(labels[cell], gene)] += (f64::from(values[k]) * scale[cell]).ln_1p();
+        }
+    }
+    sums
+}
+
+/// Scanpy's `logfoldchanges`: `log2((expm1(mean_group) + 1e-9) / (expm1(mean_other) + 1e-9))`,
+/// with the means taken over the log-CPM values, for group `row`.
+///
+/// `other` is the label of the reference group, or `None` for every cell outside
+/// the group.
+fn log2_fold_changes(
+    sums: &Array2<f64>,
+    counts: &[usize],
+    row: usize,
+    other: Option<usize>,
+) -> Vec<f32> {
+    let n_group = counts[row] as f64;
+    let n_other = other.map_or(counts.iter().sum::<usize>() - counts[row], |l| counts[l]) as f64;
+    (0..sums.ncols())
+        .map(|gene| {
+            let group = sums[(row, gene)];
+            let other_sum =
+                other.map_or_else(|| sums.column(gene).sum() - group, |l| sums[(l, gene)]);
+            let up = (group / n_group).exp_m1() + 1e-9;
+            let down = (other_sum / n_other).exp_m1() + 1e-9;
+            (up / down).log2() as f32
+        })
+        .collect()
+}
+
 /// Mann-Whitney DGE of every group against the rest, or against `reference`.
 ///
 /// `groups` holds the cell indices of each group. With `reference=None` each
 /// group is tested against all other grouped cells in one pass over the gene
 /// layout; otherwise `reference` is the cell indices of the comparison group.
-/// Ranks are taken on `ln1p(count / library_size * 1e4)`.
+/// Ranks are taken on `ln1p(count / library_size * 1e4)`; `lfc` follows Scanpy.
 ///
 /// ### Params
 ///
@@ -88,7 +159,8 @@ impl Tables {
 ///
 /// ### Returns
 ///
-/// A dict of `(n_groups, n_genes)` arrays: `lfc`, `auroc`, `pts`, `pts_rest`,
+/// A dict of `(n_groups, n_genes)` arrays: `lfc` (Scanpy's log2 fold change,
+/// computed for every gene, tested or not), `auroc`, `pts`, `pts_rest`,
 /// `scores`, `pvals`, `pvals_adj`.
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
@@ -115,6 +187,19 @@ pub(crate) fn wilcoxon_dge<'py>(
 
     let tables = py
         .detach(|| -> Result<Tables, String> {
+            // Cells outside every group and the reference share one extra label.
+            let n_labels = groups.len() + usize::from(reference.is_some()) + 1;
+            let mut labels = vec![n_labels - 1; shape.0];
+            let mut counts = vec![0usize; n_labels];
+            let members = groups.iter().chain(reference.iter());
+            for (label, cells) in members.enumerate() {
+                counts[label] = cells.len();
+                for &cell in cells {
+                    labels[cell] = label;
+                }
+            }
+            counts[n_labels - 1] = labels.iter().filter(|&&l| l == n_labels - 1).count();
+            let sums = label_log_sums(values, indices, &indptr, is_csr, shape, &labels, n_labels);
             let matrix = InMemoryCounts::new(
                 values,
                 indices,
@@ -128,6 +213,11 @@ pub(crate) fn wilcoxon_dge<'py>(
             )
             .map_err(|err| err.to_string())?;
             let mut tables = Tables::new(groups.len(), shape.1);
+            let other = reference.as_ref().map(|_| groups.len());
+            for row in 0..groups.len() {
+                let lfc = log2_fold_changes(&sums, &counts, row, other);
+                tables.lfc.row_mut(row).assign(&ArrayView1::from(&lfc));
+            }
             match &reference {
                 None => {
                     let results = calculate_dge_one_vs_rest_mann_whitney(

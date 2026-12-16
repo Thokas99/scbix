@@ -6,14 +6,16 @@
 # `sc.tl.rank_genes_groups` uses, so `sc.get.rank_genes_groups_df` and
 # `sc.pl.rank_genes_groups*` read it unchanged.
 #
-# Three things differ from Scanpy, all inherited from the engine:
+# Two things differ from Scanpy:
 #
 # - it takes **raw integer counts** and ranks `ln1p(count / library size * 1e4)`
-#   itself, so there is no `normalize_total` or `log1p` step;
+#   itself, so there is no `normalize_total` or `log1p` step. Log-normalised
+#   input raises an error;
 # - ties are always corrected, so compare with `tie_correct=True` in Scanpy
-#   (Scanpy defaults to `False`);
-# - `logfoldchanges` is a difference of mean `ln1p` CPM, not Scanpy's `log2`
-#   ratio of mean expression. Scores, p-values and rankings are comparable.
+#   (Scanpy defaults to `False`).
+#
+# `logfoldchanges` is Scanpy's `log2` fold change, computed from the same
+# log-CPM values.
 
 # %%
 import warnings
@@ -45,6 +47,8 @@ adata.obs["leiden"] = work.obs["leiden"]
 # ## One versus rest
 #
 # `layer="counts"` is the default. Unlisted groups stay in the "rest" cells.
+# CSR counts are converted to CSC first because the test reads gene by gene;
+# `as_csc=False` skips the copy and gives identical results, more slowly.
 
 # %%
 sb.tl.rank_genes_groups(adata, "leiden", pts=True)
@@ -78,3 +82,7 @@ ours = sc.get.rank_genes_groups_df(adata, "0").set_index("names")
 theirs = sc.get.rank_genes_groups_df(ref, "0").set_index("names").loc[ours.index]
 print("max |score difference|:", float(np.abs(ours.scores - theirs.scores).max()))
 print("max |p-value difference|:", float(np.abs(ours.pvals - theirs.pvals).max()))
+print(
+    "max |logfoldchange difference|:",
+    float(np.abs(ours.logfoldchanges - theirs.logfoldchanges).max()),
+)

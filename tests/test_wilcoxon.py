@@ -14,6 +14,8 @@ pytestmark = pytest.mark.native
 # agree to single precision rather than machine epsilon.
 SCORE_ATOL = 5e-3
 P_ATOL = 5e-3
+# Both sides store float32, so the fold change agrees to ~5e-7.
+LFC_ATOL = 1e-5
 
 
 @pytest.fixture
@@ -63,6 +65,10 @@ def test_matches_scanpy(adata, fmt, reference):
             ("pvals_adj", P_ATOL),
         ]:
             np.testing.assert_allclose(got[col][tested], want[col][tested], atol=atol)
+        # Scanpy's log2 fold change, over every gene (all-zero ones give 0).
+        np.testing.assert_allclose(
+            got["logfoldchanges"], want["logfoldchanges"], atol=LFC_ATOL
+        )
         # Tied scores can swap, so compare the non-tied head of the ranking.
         head = want.index[:10]
         assert set(got.sort_values("scores", ascending=False).index[:10]) == set(head)
@@ -200,7 +206,28 @@ def test_singleton_group_rejected(adata):
         scbix.tl.rank_genes_groups(adata, "grp")
 
 
-def test_rejects_log_normalised_input(adata):
-    adata.layers["counts"] = adata.layers["counts"] * 0.5
-    with pytest.raises(ValueError, match="integer"):
+@pytest.mark.parametrize("fmt", [sparse.csr_matrix, np.asarray])
+def test_rejects_log_normalised_input(adata, fmt):
+    """Non-integer values are caught up front, on sparse and dense input alike."""
+    lognorm = np.log1p(adata.layers["counts"].toarray() / 3.0)
+    adata.layers["counts"] = fmt(lognorm)
+    with pytest.raises(ValueError, match="not raw counts"):
         scbix.tl.rank_genes_groups(adata, "grp")
+
+
+@pytest.mark.parametrize("reference", ["rest", "a"])
+def test_csc_conversion_is_exact(adata, reference):
+    """`as_csc` only changes speed and memory: every stored value is identical."""
+    out = {}
+    for as_csc in (True, False):
+        scbix.tl.rank_genes_groups(
+            adata, "grp", reference=reference, as_csc=as_csc, pts=True
+        )
+        out[as_csc] = adata.uns["rank_genes_groups"]
+    for field in ("names", "scores", "pvals", "pvals_adj", "logfoldchanges"):
+        for group in out[True][field].dtype.names:
+            np.testing.assert_array_equal(
+                out[True][field][group], out[False][field][group]
+            )
+    for field in ("pts", "pts_rest"):
+        pd.testing.assert_frame_equal(out[True][field], out[False][field])

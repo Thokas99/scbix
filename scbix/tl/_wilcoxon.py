@@ -10,9 +10,34 @@ from anndata import AnnData
 from beartype import beartype
 
 from .. import _scbix
-from .._validate import LayerRef, _counts, _layer_key
+from .._validate import CountMatrix, LayerRef, _counts, _layer_key
 
 _MIN_GROUP_CELLS = 2
+_SAMPLE_SIZE = 100_000
+
+
+def _check_raw_counts(adata: AnnData, key: str | None) -> None:
+    """Fail early, with a useful message, on log-normalised input.
+
+    Looks at an evenly strided sample of the stored values: log-normalised
+    data is non-integer almost everywhere, so a sample finds it. `_counts`
+    still validates every value afterwards.
+    """
+    matrix = adata.X if key is None else adata.layers.get(key)
+    if isinstance(matrix, CountMatrix):
+        stored = matrix.data
+    elif isinstance(matrix, np.ndarray):
+        stored = matrix.reshape(-1)
+    else:
+        return
+    values: np.ndarray = stored[:: max(1, stored.size // _SAMPLE_SIZE)]
+    values = values[values != 0]
+    if values.dtype.kind == "f" and np.any(values != np.rint(values)):
+        raise ValueError(
+            "the selected matrix holds non-integer values, so it is not raw counts "
+            "(log-normalised or scaled data?); pass the raw integer counts layer "
+            "with layer=..."
+        )
 
 
 @beartype
@@ -27,6 +52,7 @@ def rank_genes_groups(
     tie_correct: bool = True,
     corr_method: Literal["benjamini-hochberg"] = "benjamini-hochberg",
     min_proportion: float = 0.0,
+    as_csc: bool = True,
     pts: bool = False,
     key_added: str = "rank_genes_groups",
     copy: bool = False,
@@ -47,8 +73,10 @@ def rank_genes_groups(
       gives the same ranks as ``normalize_total(target_sum=1e4)`` + ``log1p``.
     * Ties are always corrected (``tie_correct=True``, Scanpy's default is
       ``False``). P-values use the normal approximation.
-    * ``logfoldchanges`` is the difference of mean ``ln1p`` CPM between group
-      and comparison cells, not Scanpy's ``log2`` ratio of mean expression.
+    * ``logfoldchanges`` follows Scanpy, ``log2((expm1(mean_group) + 1e-9) /
+      (expm1(mean_other) + 1e-9))``, with the means taken over the same
+      ``ln1p`` CPM values (target 1e4) the ranks use. It is computed for every
+      gene, tested or not, and is not changed by ``min_proportion``.
     * Adjusted p-values are Benjamini-Hochberg over the tested genes.
 
     Args:
@@ -64,6 +92,11 @@ def rank_genes_groups(
         corr_method: Multiple-testing correction, Benjamini-Hochberg only.
         min_proportion: Test only genes expressed in at least this fraction of
             the group or the comparison cells. ``0.0`` tests every gene.
+        as_csc: Convert CSR counts to CSC first. The one-vs-rest test reads
+            gene by gene, and that is 2 to 4 times faster from 4 threads up on
+            CSC, for the price of one extra copy of the sparse buffers. The
+            results are identical, so set ``False`` to save the memory. Has no
+            effect against a reference group, which reads cell by cell.
         pts: Also store ``pts`` and ``pts_rest``, the fractions of expressing
             cells, as data frames.
         key_added: Key in ``adata.uns``.
@@ -105,7 +138,10 @@ def rank_genes_groups(
     if not selected or small:
         raise ValueError(f"need groups with at least 2 cells; too small: {small}")
 
+    _check_raw_counts(adata, _layer_key(layer))
     matrix, genes = _counts(adata, _layer_key(layer))
+    if as_csc and reference == "rest" and matrix.format == "csr":
+        matrix = matrix.tocsc()
     if reference == "rest":
         # One pass over every category, so "rest" is every other cell. Cells
         # without a label are an extra untested group: Scanpy keeps them in "rest".
