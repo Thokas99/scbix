@@ -6,10 +6,11 @@
 # scbix
 
 scbix brings Rust implementations of single cell methods to AnnData, in memory
-and scanpy style: doublet detection via scDblFinder, SEACells metacells, UMAP
-and t-SNE from [manifolds-rs](https://github.com/bixverse/manifolds-rs),
-NEBULA from [edge-rs](https://github.com/bixverse/edge-rs) and Sanity/Bonsai
-from [bonsai-rs](https://github.com/bixverse/bonsai-rs), with optional GPU
+and scanpy style: doublet detection via scDblFinder, SEACells metacells,
+Hotspot gene modules, UMAP and t-SNE from
+[manifolds-rs](https://github.com/bixverse/manifolds-rs), NEBULA from
+[edge-rs](https://github.com/bixverse/edge-rs) and Sanity/Bonsai from
+[bonsai-rs](https://github.com/bixverse/bonsai-rs), with optional GPU
 acceleration via wgpu.
 
 scbix works on data that fits in memory. For atlas-scale data,
@@ -34,7 +35,9 @@ pip install scbix
 pip install 'scbix[all]'  # include UMAP, t-SNE, NEBULA, Sanity/Bonsai and kNN
 ```
 
-The base install includes NumPy, SciPy, AnnData, and `tl.scdblfinder` and `tl.seacells`.
+The base install includes NumPy, SciPy, AnnData, `tl.scdblfinder`,
+`tl.seacells` and the Hotspot tools (`tl.hotspot_autocor`,
+`tl.hotspot_gene_cor`, `tl.hotspot_modules`).
 The extras pull in the sibling wheels:
 
 | extra | adds | from |
@@ -87,6 +90,20 @@ sb.tl.seacells(adata, seacells_params=sb.tl.SeacellsParams(n_sea_cells=500))
 
 Assignments are stored in `adata.obs["seacells"]` and fit diagnostics in
 `adata.uns["seacells"]`. See the [tools documentation](docs/api/tl.md).
+
+Find gene modules that vary smoothly over the `sc.pp.neighbors` graph with
+Hotspot, on raw counts in `adata.layers["counts"]`:
+
+```python
+sb.tl.hotspot_autocor(adata)
+top = adata.var.query("hotspot_fdr < 0.05").nlargest(500, "hotspot_z").index
+sb.tl.hotspot_gene_cor(adata, genes=top)
+sb.tl.hotspot_modules(adata, min_size=10)
+```
+
+Per-gene statistics go to `adata.var["hotspot_*"]`, the pair Z-scores to
+`adata.uns["hotspot"]["gene_cor"]` and modules to
+`adata.var["hotspot_module"]`. See the [tools documentation](docs/api/tl.md).
 
 `scbix.knn` re-exports the estimators maintained by
 [ann-search](https://github.com/bixverse/ann-search-rs). Pass a dense NumPy
