@@ -73,12 +73,14 @@ def run_engine(engine: str, adata, threads: int) -> tuple[float, float, dict]:
     if engine.startswith("scbix"):
         import scbix
 
-        extra = scbix_steps(adata)
         start = time.perf_counter()
         scbix.tl.rank_genes_groups(
             adata, "group", low_memory=engine == "scbix-low-memory"
         )
-        return 0.0, time.perf_counter() - start, extra
+        test = time.perf_counter() - start
+        # Read the peak before the timing steps below allocate their own copies.
+        extra = {"hwm_mib": rss_mib("VmHWM")}
+        return 0.0, test, extra | scbix_steps(adata)
     import scanpy as sc
 
     start = time.perf_counter()
@@ -147,7 +149,7 @@ def main(cells, genes, n_groups, seed, threads, fmt, repeat, data, engine, outpu
                 handle.write("5")
             baseline = rss_mib("VmRSS")
             runs.append(run_engine(engine, work, n_threads))
-            peaks.append(rss_mib("VmHWM") - baseline)
+            peaks.append(runs[-1][2].get("hwm_mib", rss_mib("VmHWM")) - baseline)
         warm = sorted(test for _, test, _ in runs[1:])
         click.echo(
             json.dumps(
@@ -156,7 +158,7 @@ def main(cells, genes, n_groups, seed, threads, fmt, repeat, data, engine, outpu
                     "warm_test_median_s": warm[len(warm) // 2],
                     "prep_s": runs[1][0],
                     "peak_delta_mib": max(peaks),
-                    **runs[-1][2],
+                    **{k: v for k, v in runs[-1][2].items() if k != "hwm_mib"},
                 }
             )
         )
