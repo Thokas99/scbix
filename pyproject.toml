@@ -47,6 +47,8 @@ dev = [
     "manifolds-rs[anndata]>=0.7.3",
     "edge-rs[anndata]>=0.2.0; python_version >= '3.11'",
     "bonsai-rs[anndata]>=0.4.0",
+    "bixverse>=0.4.2,<0.5; python_version >= '3.11'",
+    "palantir>=1.4.5",
 ]
 # mkdocstrings reads the installed package: `maturin develop --release` first.
 docs = [
