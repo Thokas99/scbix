@@ -88,6 +88,34 @@ warn. Results retain the original observation order, cluster labels are
 prefixed with the group name, and `uns` stores per-group thresholds, rates,
 selected genes, and resolved parameters.
 
+## Palantir
+
+`scbix.tl.palantir` runs bixverse's Palantir on a dense embedding in
+`adata.obsm` (`X_pca` by default) and writes the results under the keys of the
+[palantir](https://github.com/dpeerlab/Palantir) package, so palantir's own
+functions work on them: `select_branch_cells`, `plot_branch_selection`,
+`plot_terminal_state_probs` and `plot_palantir_results`. Install palantir
+yourself if you want them; scbix does not depend on it.
+
+Pseudotime and entropy go to `obs["palantir_pseudotime"]` and
+`obs["palantir_entropy"]`. Fate probabilities go to
+`obsm["palantir_fate_probabilities"]` as a DataFrame with one column per
+terminal state, named after the terminal cell. Waypoints and the start cell go
+to `uns["palantir_waypoints"]` and `uns["palantir_start_cell"]`.
+
+Plots need `obsm["X_umap"]`, or `embedding_basis=` pointing at another
+embedding. Gene trends and MAGIC imputation are not covered. Memory is about
+14.4 KB per cell at 1200 waypoints, around 14 GB at 1M cells, so set
+`PalantirParams(num_waypoints=...)` accordingly.
+
+Fate probabilities below `branch_prob_threshold` (0.01) are zeroed without
+renormalising, so a row can sum to slightly less than one. The start cell is
+`early_cell` as given, where palantir moves it to a diffusion-map boundary
+cell by default. When `terminal_states=None` finds none, the call raises. The
+diffusion map has a fixed `n_dcs` (10) where palantir's tutorial computes 5
+eigenvectors, so auto-detection of terminal states can be less reliable; see
+`PalantirParams`.
+
 ## SEACells
 
 SEACells uses the selected dense embedding in `adata.obsm`. Expression data
