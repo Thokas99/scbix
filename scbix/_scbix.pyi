@@ -32,3 +32,22 @@ def seacells(
     params: dict[str, object],
     seed: int,
 ) -> _SeacellsResult: ...
+
+class _PalantirResult(TypedDict):
+    pseudotime: NDArray[np.float32]
+    entropy: NDArray[np.float32]
+    branch_probs: NDArray[np.float32]
+    terminal_states: list[int]
+    waypoints: list[int]
+    start_cell: int
+    converged: bool
+    eigen_converged: bool
+    stranded_waypoints: int
+
+def palantir(
+    embedding: NDArray[np.float32],
+    early_cell: int,
+    terminal_states: list[int] | None,
+    params: dict[str, object],
+    seed: int,
+) -> _PalantirResult: ...
