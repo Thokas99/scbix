@@ -36,7 +36,7 @@ permissions:
 
 jobs:
   build:
-    uses: GregorLueg/personal-actions/.github/workflows/python-maturin-release.yml@v1
+    uses: bixverse/actions/.github/workflows/python-maturin-release.yml@v1
     with:
       working-directory: .
       tag-prefix: v
@@ -56,7 +56,7 @@ jobs:
   # workflow (pypi/warehouse#11096).
   #
   # Trusted publisher on PyPI and TestPyPI:
-  #   owner GregorLueg, repo scbix, workflow python-release.yml,
+  #   owner bixverse, repo scbix, workflow python-release.yml,
   #   environment pypi
   publish:
     name: Publish to PyPI

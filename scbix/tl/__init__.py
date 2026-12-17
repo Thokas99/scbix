@@ -11,15 +11,25 @@ from beartype import beartype
 
 from ._doublets import KnnParams, ScdblfinderParams, scdblfinder
 from ._external import EXTERNAL, lazy
+from ._hotspot import (
+    HotspotParams,
+    hotspot_autocor,
+    hotspot_gene_cor,
+    hotspot_modules,
+)
 from ._palantir import PalantirParams, palantir
 from ._seacells import SeacellsParams, seacells
 
 __all__ = [
+    "HotspotParams",
     "KnnParams",
     "PalantirParams",
     "ScdblfinderParams",
     "SeacellsParams",
     "bonsai",
+    "hotspot_autocor",
+    "hotspot_gene_cor",
+    "hotspot_modules",
     "nebula",
     "palantir",
     "sanity",

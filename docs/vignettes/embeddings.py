@@ -2,7 +2,7 @@
 # # UMAP and t-SNE
 #
 # `sb.tl.umap` and `sb.tl.tsne` are the
-# [manifolds-rs](https://gregorlueg.github.io/manifolds-rs/) AnnData functions,
+# [manifolds-rs](https://bixverse.github.io/manifolds-rs/) AnnData functions,
 # re-exported. They read and write the same slots as `sc.tl.umap` and
 # `sc.tl.tsne`, so plotting and everything downstream stays scanpy. Install
 # with `uv add 'scbix[manifolds]'`.
@@ -236,7 +236,7 @@ plt.tight_layout()
 #
 # `device="gpu"` swaps in the GPU estimators, where the wheel was built with
 # them and an adapter is around. When it pays off is covered in the
-# [manifolds-rs GPU vignette](https://gregorlueg.github.io/manifolds-rs/vignettes/gpu/).
+# [manifolds-rs GPU vignette](https://bixverse.github.io/manifolds-rs/vignettes/gpu/).
 
 # %%
 if mf.gpu_available():

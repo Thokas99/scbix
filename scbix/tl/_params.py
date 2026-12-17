@@ -22,10 +22,12 @@ _KNN_RANGES = {
     "search_budget": (1, None, False, True),
     "delta": (0, 1, False, False),
     "diversify_prob": (0, 1, False, False),
-    "ef_budget": (1, None, False, True),
+    "epsilon": (0, None, False, True),
     "m": (1, None, False, True),
     "ef_construction": (1, None, False, True),
     "ef_search": (1, None, False, True),
+    "pipnn_r": (1, None, False, True),
+    "pipnn_ef_search": (1, None, False, True),
     "n_list": (1, None, False, True),
     "n_probe": (1, None, False, True),
 }
@@ -73,27 +75,34 @@ class KnnParams:
         search_budget: Annoy: search budget per tree. `None` is `n_trees * k * 20`.
         delta: NN-Descent: early termination criterion.
         diversify_prob: NN-Descent: diversification probability.
-        ef_budget: NN-Descent: query budget.
+        epsilon: NN-Descent: search bound relaxation for queries against an
+            index; higher buys recall for time. `None` is the library default.
+            Only used where a query runs against an NN-Descent index, not for
+            the graph of a self kNN.
         m: HNSW: connections per layer.
         ef_construction: HNSW: candidate list size during construction.
         ef_search: HNSW: candidate list size at query time.
+        pipnn_r: PiPNN: maximum out-degree of the graph. `None` is 32.
+        pipnn_ef_search: PiPNN: beam width of the search, the recall knob.
         n_list: IVF and kmknn: number of lists. `None` is `sqrt(n)`.
         n_probe: IVF: number of lists to probe. `None` is `sqrt(n_list)`.
     """
 
     k: int | None = None
-    knn_method: Literal["kmknn", "hnsw", "annoy", "nndescent", "ivf", "exhaustive"] = (
-        "kmknn"
-    )
+    knn_method: Literal[
+        "kmknn", "hnsw", "annoy", "nndescent", "pipnn", "ivf", "exhaustive"
+    ] = "kmknn"
     ann_dist: Literal["euclidean", "cosine"] = "euclidean"
     n_trees: int = 50
     search_budget: int | None = None
     delta: float = 0.001
     diversify_prob: float = 0.0
-    ef_budget: int | None = None
+    epsilon: float | None = None
     m: int = 16
     ef_construction: int = 200
     ef_search: int = 100
+    pipnn_r: int | None = None
+    pipnn_ef_search: int = 64
     n_list: int | None = None
     n_probe: int | None = None
 

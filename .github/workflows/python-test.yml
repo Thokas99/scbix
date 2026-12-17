@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   test:
-    uses: GregorLueg/personal-actions/.github/workflows/python-maturin-test.yml@v1
+    uses: bixverse/actions/.github/workflows/python-maturin-test.yml@v1
     with:
       working-directory: .
       package: scbix

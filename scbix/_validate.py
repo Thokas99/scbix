@@ -43,7 +43,7 @@ def _counts(adata: AnnData, layer: str | None) -> tuple[CountMatrix, tuple[str, 
     buffers shared; anything else is copied once.
     """
     if adata.isbacked:
-        raise ValueError("scDblFinder requires an in-memory AnnData object")
+        raise ValueError("counts require an in-memory AnnData object")
 
     if layer is not None and layer not in adata.layers:
         available = ", ".join(map(str, adata.layers)) or "none"
@@ -107,7 +107,7 @@ def _counts(adata: AnnData, layer: str | None) -> tuple[CountMatrix, tuple[str, 
         matrix.sum_duplicates()
 
     if matrix.data.max(initial=0) >= 2**32:
-        raise ValueError("scDblFinder counts must fit in uint32")
+        raise ValueError("counts must fit in uint32")
     matrix.data = matrix.data.astype(np.uint32)
     return matrix, genes
 
@@ -129,6 +129,6 @@ def _validate_count_values(values: np.ndarray) -> None:
         kind == "f"
         and (not np.all(np.isfinite(values)) or np.any(values != np.floor(values)))
     ):
-        raise ValueError("scDblFinder requires finite, non-negative integer counts")
+        raise ValueError("counts must be finite, non-negative integers")
     if np.any(values >= 2**32):
-        raise ValueError("scDblFinder counts must fit in uint32")
+        raise ValueError("counts must fit in uint32")

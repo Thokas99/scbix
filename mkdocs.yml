@@ -1,14 +1,16 @@
 site_name: scbix
 site_description: Rust implementations of single cell methods for AnnData, scanpy style.
-site_url: https://gregorlueg.github.io/scbix/
-repo_url: https://github.com/GregorLueg/scbix
-repo_name: GregorLueg/scbix
+site_url: https://bixverse.github.io/scbix/
+repo_url: https://github.com/bixverse/scbix
+repo_name: bixverse/scbix
 edit_uri: edit/main/docs/
 copyright: MIT licensed
 
 theme:
   name: material
   font: false
+  logo: https://cdn.jsdelivr.net/gh/bixverse/.github@v1/profile/assets/bixverse-icon-light.png
+  favicon: https://cdn.jsdelivr.net/gh/bixverse/.github@v1/profile/assets/bixverse-icon-light.png
   features:
     - navigation.tabs
     - navigation.tabs.sticky
@@ -34,18 +36,24 @@ theme:
         name: Light mode
 
 extra_css:
-  - stylesheets/pkgdown.css
+  - https://cdn.jsdelivr.net/gh/bixverse/.github@v1/assets/mkdocs/bixverse.css
 
 nav:
   - Home: index.md
   - Vignettes:
       - UMAP and t-SNE: vignettes/embeddings.ipynb
-      - Doublets and metacells: vignettes/doublets_metacells.ipynb
-      - NEBULA on AnnData (edge-rs): https://gregorlueg.github.io/edge-rs/vignettes/nebula_anndata/
-      - Sanity and Bonsai (bonsai-rs): https://gregorlueg.github.io/bonsai-rs/guide/
-      - UMAP, PaCMAP and t-SNE (manifolds-rs): https://gregorlueg.github.io/manifolds-rs/vignettes/umap_pacmap/
+      - Doublets and metacells: vignettes/doublets_metacells.md
+      - Doublet detection with scDblFinder: vignettes/scdblfinder.ipynb
+      - Metacell construction with SEACells: vignettes/seacells.ipynb
+      - Nearest-neighbour benchmarks: vignettes/knn.md
+      - NEBULA differential expression: vignettes/nebula.ipynb
+      - Hotspot gene modules: vignettes/hotspot.ipynb
+      - NEBULA on AnnData (edge-rs): https://bixverse.github.io/edge-rs/vignettes/nebula_anndata/
+      - Sanity and Bonsai (bonsai-rs): https://bixverse.github.io/bonsai-rs/guide/
+      - UMAP, PaCMAP and t-SNE (manifolds-rs): https://bixverse.github.io/manifolds-rs/vignettes/umap_pacmap/
   - API reference:
       - Tools: api/tl.md
+      - Nearest neighbours: api/knn.md
 
 markdown_extensions:
   - admonition

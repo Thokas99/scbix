@@ -13,9 +13,9 @@ results back to h5ad.
 
 | function | from | extra | status |
 |---|---|---|---|
-| `tl.umap`, `tl.tsne` | [manifolds-rs](https://gregorlueg.github.io/manifolds-rs/) | `manifolds` | shipped |
-| [`tl.nebula`](api/tl.md#nebula) | [edge-rs](https://gregorlueg.github.io/edge-rs/) | `nebula` | shipped |
-| [`tl.sanity`, `tl.bonsai`](api/tl.md#sanity-and-bonsai) | [bonsai-rs](https://gregorlueg.github.io/bonsai-rs/) | `bonsai` | shipped |
+| `tl.umap`, `tl.tsne` | [manifolds-rs](https://bixverse.github.io/manifolds-rs/) | `manifolds` | shipped |
+| [`tl.nebula`](api/tl.md#nebula) | [edge-rs](https://bixverse.github.io/edge-rs/) | `nebula` | shipped |
+| [`tl.sanity`, `tl.bonsai`](api/tl.md#sanity-and-bonsai) | [bonsai-rs](https://bixverse.github.io/bonsai-rs/) | `bonsai` | shipped |
 | [`tl.scdblfinder`](api/tl.md#scdblfinder) | bixverse | none | shipped |
 | [`tl.seacells`](api/tl.md#seacells) | bixverse | none | shipped |
 
@@ -47,9 +47,11 @@ sb.tl.umap(adata)
 sc.pl.umap(adata, color="louvain")
 ```
 
-More in the [embeddings](vignettes/embeddings.ipynb) and
-[doublets and metacells](vignettes/doublets_metacells.ipynb) vignettes. The
+See the vignettes on [embeddings](vignettes/embeddings.ipynb),
+[doublet detection](vignettes/scdblfinder.ipynb),
+[metacell construction](vignettes/seacells.ipynb) and
+[NEBULA differential expression](vignettes/nebula.ipynb). The other
 re-exported tools have theirs upstream:
-[NEBULA](https://gregorlueg.github.io/edge-rs/vignettes/nebula_anndata/),
-[Sanity and Bonsai](https://gregorlueg.github.io/bonsai-rs/guide/) and
-[manifolds-rs](https://gregorlueg.github.io/manifolds-rs/vignettes/umap_pacmap/).
+[NEBULA](https://bixverse.github.io/edge-rs/vignettes/nebula_anndata/),
+[Sanity and Bonsai](https://bixverse.github.io/bonsai-rs/guide/) and
+[manifolds-rs](https://bixverse.github.io/manifolds-rs/vignettes/umap_pacmap/).

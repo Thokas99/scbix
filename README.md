@@ -1,15 +1,16 @@
-[![Tests](https://github.com/GregorLueg/scbix/actions/workflows/python-test.yml/badge.svg)](https://github.com/GregorLueg/scbix/actions/workflows/python-test.yml)
+[![Tests](https://github.com/bixverse/scbix/actions/workflows/python-test.yml/badge.svg)](https://github.com/bixverse/scbix/actions/workflows/python-test.yml)
 [![PyPI](https://img.shields.io/pypi/v/scbix.svg)](https://pypi.org/project/scbix/)
-[![Docs](https://github.com/GregorLueg/scbix/actions/workflows/python-docs.yml/badge.svg)](https://gregorlueg.github.io/scbix/)
+[![Docs](https://github.com/bixverse/scbix/actions/workflows/python-docs.yml/badge.svg)](https://bixverse.github.io/scbix/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 # scbix
 
 scbix brings Rust implementations of single cell methods to AnnData, in memory
-and scanpy style: doublet detection via scDblFinder, SEACells metacells, UMAP
-and t-SNE from [manifolds-rs](https://github.com/GregorLueg/manifolds-rs),
-NEBULA from [edge-rs](https://github.com/GregorLueg/edge-rs) and Sanity/Bonsai
-from [bonsai-rs](https://github.com/GregorLueg/bonsai-rs), with optional GPU
+and scanpy style: doublet detection via scDblFinder, SEACells metacells,
+Hotspot gene modules, UMAP and t-SNE from
+[manifolds-rs](https://github.com/bixverse/manifolds-rs), NEBULA from
+[edge-rs](https://github.com/bixverse/edge-rs) and Sanity/Bonsai from
+[bonsai-rs](https://github.com/bixverse/bonsai-rs), with optional GPU
 acceleration via wgpu.
 
 scbix works on data that fits in memory. For atlas-scale data,
@@ -24,17 +25,19 @@ Python 3.10 and later:
 
 ```bash
 uv add scbix
-uv add 'scbix[all]'  # include UMAP, t-SNE, NEBULA and Sanity/Bonsai
+uv add 'scbix[all]'  # include UMAP, t-SNE, NEBULA, Sanity/Bonsai and kNN
 ```
 
 or with pip:
 
 ```bash
 pip install scbix
-pip install 'scbix[all]'
+pip install 'scbix[all]'  # include UMAP, t-SNE, NEBULA, Sanity/Bonsai and kNN
 ```
 
-The base install includes NumPy, SciPy, AnnData, and `tl.scdblfinder` and `tl.seacells`.
+The base install includes NumPy, SciPy, AnnData, `tl.scdblfinder`,
+`tl.seacells` and the Hotspot tools (`tl.hotspot_autocor`,
+`tl.hotspot_gene_cor`, `tl.hotspot_modules`).
 The extras pull in the sibling wheels:
 
 | extra | adds | from |
@@ -42,6 +45,7 @@ The extras pull in the sibling wheels:
 | `manifolds` | `tl.umap`, `tl.tsne` | manifolds-rs |
 | `nebula` | `tl.nebula` | edge-rs, Python 3.11 or later |
 | `bonsai` | `tl.sanity`, `tl.bonsai` | bonsai-rs |
+| `knn` | `knn.HnswIndex`, `knn.IvfIndex`, `knn.PipnnIndex`, `knn.NNDescentIndex`, `knn.ExhaustiveIndex` | ann-search |
 
 Accessing a function without its extra raises an `ImportError` naming the extra.
 On Python 3.10 the `nebula` extra installs nothing, since edge-rs needs 3.11.
@@ -49,7 +53,7 @@ On Python 3.10 the `nebula` extra installs nothing, since edge-rs needs 3.11.
 From source, with a Rust toolchain:
 
 ```bash
-git clone https://github.com/GregorLueg/scbix && cd scbix
+git clone https://github.com/bixverse/scbix && cd scbix
 uv sync
 uv run maturin develop --release
 ```
@@ -87,6 +91,38 @@ sb.tl.seacells(adata, seacells_params=sb.tl.SeacellsParams(n_sea_cells=500))
 Assignments are stored in `adata.obs["seacells"]` and fit diagnostics in
 `adata.uns["seacells"]`. See the [tools documentation](docs/api/tl.md).
 
+Find gene modules that vary smoothly over the `sc.pp.neighbors` graph with
+Hotspot, on raw counts in `adata.layers["counts"]`:
+
+```python
+sb.tl.hotspot_autocor(adata)
+top = adata.var.query("hotspot_fdr < 0.05").nlargest(500, "hotspot_z").index
+sb.tl.hotspot_gene_cor(adata, genes=top)
+sb.tl.hotspot_modules(adata, min_size=10)
+```
+
+Per-gene statistics go to `adata.var["hotspot_*"]`, the pair Z-scores to
+`adata.uns["hotspot"]["gene_cor"]` and modules to
+`adata.var["hotspot_module"]`. See the [tools documentation](docs/api/tl.md).
+
+`scbix.knn` re-exports the estimators maintained by
+[ann-search](https://github.com/bixverse/ann-search-rs). Pass a dense NumPy
+array to the estimator, or use it as a Scanpy neighbour transformer with a
+dense representation such as PCA.
+
+```python
+import numpy as np
+import scanpy as sc
+import scbix as sb
+
+x = np.random.default_rng(42).normal(size=(100, 8))
+index = sb.knn.PipnnIndex(n_neighbors=10).fit(x)
+distances, indices = index.kneighbors(x[:5])
+
+adata = sc.AnnData(x)
+sc.pp.neighbors(adata, transformer=sb.knn.HnswIndex(n_neighbors=10))
+```
+
 NEBULA, Sanity and Bonsai are the sibling wheels' own AnnData functions. They
 read raw counts from `adata.layers["counts"]`, leave `adata` alone and return a
 result object:
@@ -101,9 +137,20 @@ tree.to_newick()  # leaves labelled by obs_names
 
 ## Docs
 
-[gregorlueg.github.io/scbix](https://gregorlueg.github.io/scbix/), with the API
+[bixverse.github.io/scbix](https://bixverse.github.io/scbix/), with the API
 reference and vignettes.
 
 ## Licence
 
 [MIT](LICENSE).
+
+---
+
+<p align="center">
+  <a href="https://github.com/bixverse">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bixverse/.github/main/profile/assets/bixverse-dark.png">
+      <img alt="Part of bixverse" src="https://raw.githubusercontent.com/bixverse/.github/main/profile/assets/bixverse-light.png" width="240">
+    </picture>
+  </a>
+</p>

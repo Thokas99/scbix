@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.2.1
+
+**Features**
+
+- `tl.hotspot_autocor`, `tl.hotspot_gene_cor` and `tl.hotspot_modules` run
+  bixverse's Hotspot on raw counts and the `sc.pp.neighbors` graph: per-gene
+  autocorrelation, pairwise gene Z-scores and gene modules. `HotspotParams`
+  mirrors `bixverse.params.HotspotParams` without the neighbour search fields.
+
+**Fixes**
+
+- Count validation errors no longer name scDblFinder for every tool.
+
+## 0.2.0
+
+**Breaking**
+
+- `KnnParams.ef_budget` is replaced by `epsilon`, the NN-Descent search bound
+  relaxation for queries against an index. bixverse-sc 0.14 dropped
+  `ef_budget`.
+
+**Features**
+
+- `KnnParams(knn_method="pipnn")` builds the kNN graph with PiPNN for
+  `tl.scdblfinder` and `tl.seacells`, tuned by `pipnn_r` and
+  `pipnn_ef_search`.
+
+**Dependencies**
+
+- bixverse-sc and bixverse-sc-data 0.14.0.
+
+## 0.1.3
+
+**Features**
+
+- `scbix.knn` lazily exposes the upstream exact CPU `KmknnIndex` via
+  `scbix.knn` (ann-search 0.8.0+).
+- `scbix.knn` exposes ann-search's WGPU estimators and `gpu_available()`
+  (ann-search 0.8.0+).
+
+## 0.1.2
+**Features**
+
+- `scbix.knn` lazily exposes the upstream HNSW, IVF, PiPNN, NNDescent and
+  exhaustive estimators for dense NumPy embeddings and Scanpy 1.13.
+  Install them with `scbix[knn]` (ann-search 0.8.0 or later).
+
 ## 0.1.1
 
 **Fixes**
