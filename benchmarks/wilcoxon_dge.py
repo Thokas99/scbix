@@ -14,6 +14,10 @@ benchmark's own threads. Run it on a machine with no other heavy jobs.
     python -m benchmarks.wilcoxon_dge --cells 50000 --genes 10000 \\
         --threads 1 --threads 4 --threads 8 --threads 16 --repeat 5 \\
         --output results.json
+
+`--interleave` keeps one worker per variant alive and calls them round-robin
+within each repeat, so background load on a shared machine hits every variant
+alike. The background gate is then checked once per round, not per worker.
 """
 
 import itertools
@@ -148,53 +152,104 @@ def call(variant: str, adata, path: str, threads: int, groups: list[str]) -> flo
     return time.perf_counter() - start
 
 
-def worker(variant: str, data: str, path: str, threads: int, repeat: int) -> dict:
-    """Run the first (cold) call and `repeat` warm calls in this process."""
+def prepare(variant: str, data: str):
+    """Load the simulated matrix in the layout the variant is given."""
     import anndata as ad
-    import numpy as np
-    import scanpy as sc
     from scipy import sparse
 
-    layout = VARIANTS[variant][1]
-    to_layout = sparse.csr_matrix if layout == "csr" else sparse.csc_matrix
+    to_layout = (
+        sparse.csr_matrix if VARIANTS[variant][1] == "csr" else sparse.csc_matrix
+    )
     adata = ad.read_h5ad(data)
     adata.X = to_layout(adata.X)
     adata.layers["counts"] = to_layout(adata.layers["counts"])
-    groups = list(adata.obs["group"].cat.categories)
-    lognorm = VARIANTS[variant][0] != "scbix"
+    return adata, list(adata.obs["group"].cat.categories)
 
-    times, peaks, background = [], [], []
-    for _ in range(repeat + 1):
-        work = adata.copy()
-        if lognorm:  # Scanpy and illico rank log-normalised X; scbix takes counts
-            sc.pp.normalize_total(work, target_sum=1e4)
-            sc.pp.log1p(work)
-        # Peak RSS is the call alone: reset the high-water mark after set-up.
-        with open("/proc/self/clear_refs", "w") as handle:
-            handle.write("5")
-        baseline = rss_mib("VmRSS")
-        stop, samples = threading.Event(), []
-        sampler = threading.Thread(target=background_sampler, args=(stop, samples))
-        sampler.start()
-        times.append(call(variant, work, path, threads, groups))
-        stop.set()
-        sampler.join()
-        peaks.append(rss_mib("VmHWM") - baseline)
-        background += samples
-        del work
 
-    warm = np.array(times[1:])
+def timed_call(variant: str, adata, path: str, threads: int, groups: list[str]) -> dict:
+    """One DGE call on a fresh copy: seconds, peak RSS, background CPU and load."""
+    import numpy as np
+    import scanpy as sc
+
+    work = adata.copy()
+    if VARIANTS[variant][0] != "scbix":  # Scanpy and illico rank log-normalised X
+        sc.pp.normalize_total(work, target_sum=1e4)
+        sc.pp.log1p(work)
+    # Peak RSS is the call alone: reset the high-water mark after set-up.
+    with open("/proc/self/clear_refs", "w") as handle:
+        handle.write("5")
+    baseline = rss_mib("VmRSS")
+    stop, samples = threading.Event(), []
+    sampler = threading.Thread(target=background_sampler, args=(stop, samples))
+    sampler.start()
+    load_before = os.getloadavg()[0]
+    seconds = call(variant, work, path, threads, groups)
+    load_after = os.getloadavg()[0]
+    stop.set()
+    sampler.join()
+    return {
+        "time_s": seconds,
+        "peak_mib": rss_mib("VmHWM") - baseline,
+        "background_mean_cores": float(np.mean(samples)) if samples else 0.0,
+        "background_max_cores": max(samples, default=0.0),
+        "loadavg1_before": load_before,
+        "loadavg1_after": load_after,
+    }
+
+
+def summarise(calls: list[dict]) -> dict:
+    """Cold call plus warm median and quartiles of one variant's calls, in order."""
+    import numpy as np
+
+    warm = np.array([c["time_s"] for c in calls[1:]])
     q1, med, q3 = np.percentile(warm, [25, 50, 75])
     return {
-        "cold_s": times[0],
+        "cold_s": calls[0]["time_s"],
         "warm_s": warm.tolist(),
         "median_s": float(med),
         "q1_s": float(q1),
         "q3_s": float(q3),
-        "peak_mib": float(max(peaks)),
-        "background_mean_cores": float(np.mean(background)) if background else 0.0,
-        "background_max_cores": float(max(background, default=0.0)),
+        "peak_mib": max(c["peak_mib"] for c in calls),
+        "background_mean_cores": float(
+            np.mean([c["background_mean_cores"] for c in calls])
+        ),
+        "background_max_cores": max(c["background_max_cores"] for c in calls),
+        "loadavg1_before": calls[0]["loadavg1_before"],
+        "loadavg1_after": calls[-1]["loadavg1_after"],
+        "loadavg1_max": max(c["loadavg1_after"] for c in calls),
+        "calls": calls,
     }
+
+
+def serve(variant: str, data: str, path: str, threads: int) -> None:
+    """Hold the data in memory and make one timed call per `run` line on stdin."""
+    adata, groups = prepare(variant, data)
+    click.echo(json.dumps({"ready": True}))
+    sys.stdout.flush()
+    for _ in sys.stdin:
+        click.echo(json.dumps(timed_call(variant, adata, path, threads, groups)))
+        sys.stdout.flush()
+
+
+def read_json(proc: subprocess.Popen, stderr_path: str) -> dict:
+    """Next JSON line from a served worker; stray library output is skipped."""
+    for line in proc.stdout:
+        if line.startswith("{"):
+            return json.loads(line)
+    with open(stderr_path) as handle:
+        raise click.ClickException(f"worker exited:\n{handle.read()[-2000:]}")
+
+
+def wait_quiet(max_background: float, wait_minutes: float, label: str) -> float:
+    """Block until the background CPU (cores, 10 s window) is within the limit."""
+    deadline = time.monotonic() + wait_minutes * 60
+    while (background := busy_cores(10.0)) > max_background:
+        if time.monotonic() > deadline:
+            raise click.ClickException(
+                f"background above {max_background} cores ({background:.2f}) "
+                f"for {wait_minutes:.0f} min before {label}"
+            )
+    return background
 
 
 def stage_medians(stderr: str) -> dict[str, float]:
@@ -250,7 +305,13 @@ def versions() -> dict[str, str]:
     help="Cores of other CPU load allowed before a worker may start.",
 )
 @click.option("--wait-minutes", default=10.0, show_default=True)
+@click.option(
+    "--interleave",
+    is_flag=True,
+    help="Round-robin the variants within each repeat, in persistent workers.",
+)
 @click.option("--worker", "worker_args", nargs=3, hidden=True, default=None)
+@click.option("--serve", "serve_worker", is_flag=True, hidden=True)
 @click.option("--output", type=click.Path(dir_okay=False), help="JSON results.")
 def main(
     cells,
@@ -263,14 +324,24 @@ def main(
     repeat,
     max_background,
     wait_minutes,
+    interleave,
     worker_args,
+    serve_worker,
     output,
 ):
     """Time each variant cold and warm in its own process."""
     if worker_args:
         data, variant, path = worker_args
         (n_threads,) = threads
-        click.echo(json.dumps(worker(variant, data, path, n_threads, repeat)))
+        if serve_worker:
+            serve(variant, data, path, n_threads)
+        else:
+            adata, groups = prepare(variant, data)
+            calls = [
+                timed_call(variant, adata, path, n_threads, groups)
+                for _ in range(repeat + 1)
+            ]
+            click.echo(json.dumps(summarise(calls)))
         return
 
     import tempfile
@@ -286,21 +357,17 @@ def main(
         "groups": n_groups,
         "seed": seed,
         "repeat": repeat,
+        "interleave": interleave,
+        "max_background": max_background,
         "command": " ".join(
             [sys.executable, "-m", "benchmarks.wilcoxon_dge", *sys.argv[1:]]
         ),
         "versions": versions(),
     }
     rows = []
-    for n_threads, path, variant in itertools.product(threads, paths, variants):
-        deadline = time.monotonic() + wait_minutes * 60
-        while (background := busy_cores(10.0)) > max_background:
-            if time.monotonic() > deadline:
-                raise click.ClickException(
-                    f"machine not quiet: {background:.2f} cores busy for "
-                    f"{wait_minutes:.0f} min before {variant} {path} t={n_threads}"
-                )
-        env = {
+
+    def env_for(n_threads: int) -> dict:
+        return {
             **os.environ,
             "SCBIX_TIMING": "1",
             "RAYON_NUM_THREADS": str(n_threads),
@@ -309,26 +376,77 @@ def main(
             "OPENBLAS_NUM_THREADS": str(n_threads),
             "MKL_NUM_THREADS": str(n_threads),
         }
-        cmd = [
-            sys.executable, "-m", "benchmarks.wilcoxon_dge",
-            "--worker", data, variant, path,
-            "--threads", str(n_threads), "--repeat", str(repeat),
-        ]  # fmt: skip
-        load_before = os.getloadavg()[0]
-        out = subprocess.run(cmd, env=env, capture_output=True, text=True, check=True)
+
+    def add_row(variant, path, n_threads, background, result, stderr):
         row = {
             "variant": variant,
             "path": path,
             "threads": n_threads,
             "background_cores_before": background,
-            "loadavg1_before": load_before,
-            "loadavg1_after": os.getloadavg()[0],
-            **json.loads(out.stdout.splitlines()[-1]),
+            **result,
         }
         if VARIANTS[variant][0] == "scbix":
-            row["stages_s"] = stage_medians(out.stderr)
+            row["stages_s"] = stage_medians(stderr)
         rows.append(row)
-        click.echo(json.dumps(row))
+        click.echo(json.dumps({k: v for k, v in row.items() if k != "calls"}))
+
+    def worker_cmd(variant, path, n_threads):
+        return [
+            sys.executable, "-m", "benchmarks.wilcoxon_dge",
+            "--worker", data, variant, path,
+            "--threads", str(n_threads), "--repeat", str(repeat),
+        ]  # fmt: skip
+
+    if interleave:
+        for n_threads, path in itertools.product(threads, paths):
+            procs, errs = {}, {}
+            for variant in variants:  # start sequentially so loading is not timed
+                errs[variant] = os.path.join(
+                    scratch, f"{variant}_{path}_{n_threads}.err"
+                )
+                with open(errs[variant], "w") as err:
+                    procs[variant] = subprocess.Popen(
+                        [*worker_cmd(variant, path, n_threads), "--serve"],
+                        env=env_for(n_threads),
+                        stdin=subprocess.PIPE,
+                        stdout=subprocess.PIPE,
+                        stderr=err,
+                        text=True,
+                    )
+                read_json(procs[variant], errs[variant])
+            calls = {variant: [] for variant in variants}
+            background = []
+            for _ in range(repeat + 1):  # round 0 is the cold call of every variant
+                background.append(
+                    wait_quiet(max_background, wait_minutes, f"{path} t={n_threads}")
+                )
+                for variant, proc in procs.items():
+                    proc.stdin.write("run\n")
+                    proc.stdin.flush()
+                    calls[variant].append(read_json(proc, errs[variant]))
+            for variant, proc in procs.items():
+                proc.stdin.close()
+                proc.wait()
+                with open(errs[variant]) as handle:
+                    stderr = handle.read()
+                add_row(
+                    variant, path, n_threads, max(background),
+                    summarise(calls[variant]), stderr,
+                )  # fmt: skip
+    else:
+        for n_threads, path, variant in itertools.product(threads, paths, variants):
+            background = wait_quiet(
+                max_background, wait_minutes, f"{variant} {path} t={n_threads}"
+            )
+            out = subprocess.run(
+                worker_cmd(variant, path, n_threads),
+                env=env_for(n_threads),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            result = json.loads(out.stdout.splitlines()[-1])
+            add_row(variant, path, n_threads, background, result, out.stderr)
     if output:
         with open(output, "w") as handle:
             json.dump({"meta": meta, "rows": rows}, handle, indent=1)
