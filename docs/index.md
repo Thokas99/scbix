@@ -59,7 +59,8 @@ See the vignettes on [embeddings](vignettes/embeddings.ipynb),
 [NEBULA differential expression](vignettes/nebula.ipynb),
 [Hotspot gene modules](vignettes/hotspot.ipynb),
 [Wilcoxon marker genes](vignettes/wilcoxon_dge.ipynb) and
-[nearest-neighbour benchmarks](vignettes/knn.md). The other
+[nearest-neighbour benchmarks](vignettes/knn.md), and the
+[benchmarks](benchmarks.md) of a Scanpy workflow with and without scbix. The other
 re-exported tools have theirs upstream:
 [NEBULA](https://bixverse.github.io/edge-rs/vignettes/nebula_anndata/),
 [Sanity and Bonsai](https://bixverse.github.io/bonsai-rs/guide/) and

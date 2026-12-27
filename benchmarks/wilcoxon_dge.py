@@ -192,7 +192,7 @@ def timed_call(variant: str, adata, path: str, threads: int, groups: list[str]) 
     normalise_s = time.perf_counter() - start  # not in `time_s`
     spawn = multiprocessing.get_context("spawn")
     conn, child = spawn.Pipe()
-    sampler = spawn.Process(target=sample, args=(os.getpid(), child))
+    sampler = spawn.Process(target=sample, args=(os.getpid(), child), daemon=True)
     sampler.start()
     conn.recv()
     load_before = psutil.getloadavg()[0]
@@ -352,11 +352,14 @@ def main(
     if (counts_path is None) != (group_key is None):
         raise click.UsageError("--data and --group-key go together")
 
+    import atexit
+    import shutil
     import tempfile
 
     variants = variants or tuple(VARIANTS)
     paths = paths or PATHS
     scratch = tempfile.mkdtemp(prefix="wilcoxon_bench_")
+    atexit.register(shutil.rmtree, scratch, ignore_errors=True)
     data = os.path.join(scratch, "sim.h5ad")
     if counts_path:
         adata = load_counts(counts_path, group_key)
