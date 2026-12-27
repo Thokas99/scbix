@@ -57,6 +57,8 @@ dev = [
     "scanpy>=1.13; python_version >= '3.13'",
     "illico>=0.7; python_version >= '3.13'",
     "psutil>=5.9",
+    # Writes the blosc h5ad in tests/test_io.py.
+    "hdf5plugin>=4",
 ]
 # mkdocstrings reads the installed package: `maturin develop --release` first.
 docs = [

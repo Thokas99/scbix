@@ -1,5 +1,6 @@
 # Type stub for the compiled `_scbix` extension. Mirrors src/lib.rs.
 
+import os
 from typing import Any, TypedDict
 
 import numpy as np
@@ -108,3 +109,15 @@ def specific_markers(
     cache_transpose: bool,
     verbose: int,
 ) -> tuple[NDArray[np.bool_], list[dict[str, NDArray[Any]]]]: ...
+def read_sparse_arrays(
+    path: str | os.PathLike[str], group: str
+) -> tuple[
+    NDArray[Any],
+    NDArray[np.int32 | np.int64 | np.uint32],
+    NDArray[np.int32 | np.int64 | np.uint32],
+]: ...
+def read_mtx(
+    path: str | os.PathLike[str], cells_as_rows: bool
+) -> tuple[
+    NDArray[np.float32], NDArray[np.int32], NDArray[np.int64], tuple[int, int]
+]: ...

@@ -21,6 +21,8 @@ results back to h5ad.
 | [`tl.hotspot_autocor`, `tl.hotspot_gene_cor`, `tl.hotspot_modules`](api/tl.md#hotspot) | bixverse | none | shipped |
 | [`tl.rank_genes_groups`](api/tl.md#rank_genes_groups) | scbix | none | shipped |
 | [`tl.find_specific_markers`](api/tl.md#find_specific_markers) | bixverse | none | shipped |
+| [`io.read_h5ad`, `io.read_zarr`, `io.read_mtx`, `io.read_10x_mtx`](api/io.md) | bixverse | none | shipped |
+| [`knn.HnswIndex`, `knn.IvfIndex`, `knn.PipnnIndex`, `knn.NNDescentIndex`, `knn.ExhaustiveIndex`](api/knn.md) | [ann-search](https://github.com/bixverse/ann-search-rs) | `knn` | shipped |
 
 The re-exported functions are the sibling package's own: same signature, same
 docstring, maintained there.
@@ -28,10 +30,11 @@ docstring, maintained there.
 ## Install
 
 ```bash
-uv add scbix                 # scDblFinder, SEACells, Hotspot and Wilcoxon markers
+uv add scbix                 # scDblFinder, SEACells, Hotspot, Wilcoxon markers and the readers
 uv add 'scbix[manifolds]'    # UMAP and t-SNE
 uv add 'scbix[edge]'         # NEBULA, edgeR, quasi-binomial; Python 3.11 or later
 uv add 'scbix[bonsai]'       # Sanity and Bonsai
+uv add 'scbix[knn]'          # nearest-neighbour indices
 uv add 'scbix[all]'          # everything
 ```
 
@@ -53,9 +56,10 @@ sc.pl.umap(adata, color="louvain")
 See the vignettes on [embeddings](vignettes/embeddings.ipynb),
 [doublet detection](vignettes/scdblfinder.ipynb),
 [metacell construction](vignettes/seacells.ipynb),
+[NEBULA differential expression](vignettes/nebula.ipynb),
 [Hotspot gene modules](vignettes/hotspot.ipynb),
 [Wilcoxon marker genes](vignettes/wilcoxon_dge.ipynb) and
-[NEBULA differential expression](vignettes/nebula.ipynb), and the
+[nearest-neighbour benchmarks](vignettes/knn.md), and the
 [benchmarks](benchmarks.md) of a Scanpy workflow with and without scbix. The other
 re-exported tools have theirs upstream:
 [NEBULA](https://bixverse.github.io/edge-rs/vignettes/nebula_anndata/),

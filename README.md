@@ -11,7 +11,8 @@ Hotspot gene modules, Wilcoxon marker genes, UMAP and t-SNE from
 [manifolds-rs](https://github.com/bixverse/manifolds-rs), NEBULA from
 [edge-rs](https://github.com/bixverse/edge-rs) and Sanity/Bonsai from
 [bonsai-rs](https://github.com/bixverse/bonsai-rs), with optional GPU
-acceleration via wgpu.
+acceleration via wgpu. Fast h5ad, Zarr and mtx readers return the same AnnData
+as anndata and scanpy, with the sparse matrices decoded in Rust.
 
 scbix works on data that fits in memory. For atlas-scale data,
 [bixverse](https://github.com/GregorLueg/bixverse-rs) runs the same Rust core
@@ -40,8 +41,11 @@ Prebuilt wheels exist for macOS and Linux only, on x86_64 and arm64/aarch64
 distribution on PyPI, so Windows users have to build from source (below).
 
 The base install includes NumPy, SciPy, AnnData, `tl.scdblfinder`,
-`tl.seacells`, `tl.rank_genes_groups`, `tl.find_specific_markers` and the Hotspot tools
-(`tl.hotspot_autocor`, `tl.hotspot_gene_cor`, `tl.hotspot_modules`).
+`tl.seacells`, `tl.rank_genes_groups`, `tl.find_specific_markers`, the Hotspot
+tools (`tl.hotspot_autocor`, `tl.hotspot_gene_cor`, `tl.hotspot_modules`) and
+the readers (`io.read_h5ad`, `io.read_zarr`, `io.read_mtx`,
+`io.read_10x_mtx`). `io.read_zarr` needs zarr, which anndata installs from
+version 0.12 (Python 3.11 and later).
 The extras pull in the sibling wheels:
 
 | extra | adds | from |
@@ -63,6 +67,22 @@ uv run maturin develop --release
 ```
 
 ## Usage
+
+Read files with `scbix.io` instead of `anndata` or `scanpy`; the result is the
+same AnnData:
+
+```python
+import scbix as sb
+
+adata = sb.io.read_h5ad("pbmc.h5ad")  # or read_zarr("pbmc.zarr")
+adata = sb.io.read_10x_mtx("filtered_feature_bc_matrix/")
+```
+
+Sparse matrices (`X`, layers, `raw.X`, `obsp`) are decoded in Rust, gzip h5ad
+chunks in parallel, lzf and blosc serially; `obs`, `var` and the rest go
+through anndata. mtx files
+(plain or gzipped) are parsed in parallel and must hold integral counts. See the
+[readers documentation](docs/api/io.md).
 
 Same slots as scanpy, so `sc.pl.umap` and friends work unchanged:
 

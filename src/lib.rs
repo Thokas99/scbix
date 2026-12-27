@@ -8,6 +8,7 @@ use pyo3::prelude::*;
 mod counts;
 mod doublets;
 mod hotspot;
+mod io;
 mod mann_whitney;
 mod seacells;
 mod wilcoxon;
@@ -23,6 +24,8 @@ fn _scbix(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(hotspot::hotspot_autocor, m)?)?;
     m.add_function(wrap_pyfunction!(hotspot::hotspot_gene_cor, m)?)?;
     m.add_function(wrap_pyfunction!(hotspot::hotspot_modules, m)?)?;
+    m.add_function(wrap_pyfunction!(io::read_mtx, m)?)?;
+    m.add_function(wrap_pyfunction!(io::read_sparse_arrays, m)?)?;
     m.add_function(wrap_pyfunction!(seacells::seacells, m)?)?;
     m.add_function(wrap_pyfunction!(wilcoxon::specific_markers, m)?)?;
     m.add_function(wrap_pyfunction!(wilcoxon::wilcoxon_dge, m)?)?;

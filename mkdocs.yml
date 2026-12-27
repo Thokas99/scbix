@@ -55,6 +55,7 @@ nav:
   - Benchmarks: benchmarks.md
   - API reference:
       - Tools: api/tl.md
+      - File readers: api/io.md
       - Nearest neighbours: api/knn.md
 
 markdown_extensions:
