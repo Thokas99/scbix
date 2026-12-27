@@ -145,7 +145,9 @@ def read_mtx(filename: str | PathLike[str]) -> AnnData:
         The AnnData object with a CSR ``X``.
 
     Raises:
-        ValueError: If a value is not a non-negative integral count.
+        ValueError: If a value is not a non-negative integral count, an entry
+            line is malformed, or the number of entries does not match the
+            header.
     """
     return AnnData(X=_mtx_csr(Path(filename), cells_as_rows=True))
 
@@ -189,7 +191,9 @@ def read_10x_mtx(
         The AnnData object.
 
     Raises:
-        ValueError: If a matrix value is not a non-negative integral count.
+        ValueError: If a matrix value is not a non-negative integral count, an
+            entry line is malformed, or the number of entries does not match
+            the header.
     """
     path = Path(path)
     prefix = prefix or ""
