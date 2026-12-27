@@ -45,9 +45,9 @@ checksum = "4b46cbb362ab8752921c97e041f5e366ee6297bd428a31275b9fcf1e380f7299"
 
 [[package]]
 name = "ann-search-core"
-version = "0.15.0"
+version = "0.15.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "30d06335bf1c3250b52841f8f354e8191ee4889a35241507b587856e57891902"
+checksum = "e91771c3b9c458b19bf074b70967c42d5a49d9bff73e847916bedfa6aeff0c8e"
 dependencies = [
  "ann-search-simd",
  "document-features",
@@ -66,9 +66,9 @@ dependencies = [
 
 [[package]]
 name = "ann-search-cpu"
-version = "0.15.0"
+version = "0.15.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a1deac71fc2bee7c6a85a672a6b3d2f017fcbbce043643833ad072696918d396"
+checksum = "617a47707d45604b21a934cde731ad978eb8ba403ccf1ce1dcbd91fe149302f9"
 dependencies = [
  "ann-search-core",
  "document-features",
@@ -83,9 +83,9 @@ dependencies = [
 
 [[package]]
 name = "ann-search-rs"
-version = "0.15.0"
+version = "0.15.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc0380183db2fd2d284e43496926525ad80c7c990b5927c875bc78dbf0afee88"
+checksum = "b5dbb9b647e8b78e0ba8163cc2f175c0b9c47e25b60e44f7683f97e9e6ca3949"
 dependencies = [
  "ann-search-core",
  "ann-search-cpu",
@@ -94,9 +94,9 @@ dependencies = [
 
 [[package]]
 name = "ann-search-simd"
-version = "0.15.0"
+version = "0.15.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ad8d454ad2cb83a65490f49108d3f71cd1f4a32bb279b6e0184230fb5e6f537"
+checksum = "6c264922982de2aaf4145c13598231a9eb144b2efb995d0bb9eb38c9df8e8789"
 dependencies = [
  "document-features",
  "num-traits",
@@ -211,9 +211,9 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
 name = "bixverse-core"
-version = "0.15.2"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "95f8e95228233d7e903fb82986a8128d9e4bd3fb393991be492e90022f200e5b"
+checksum = "fe0e4437101de0d4ff9b7c9adf56778b1cd42f7d4b93a3fd0c0a7ee5e10b0f56"
 dependencies = [
  "ann-search-rs",
  "approx 0.7.0",
@@ -237,9 +237,9 @@ dependencies = [
 
 [[package]]
 name = "bixverse-methods"
-version = "0.15.2"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c3e1c0050b9f966198cbc6f1a84fdae7239f3610133c458c3f70cf23587d4792"
+checksum = "b41de72fa05a9260d852e1d54b5603da1fa6816a09ee6fde246b3b2d6b4fce24"
 dependencies = [
  "ann-search-rs",
  "approx 0.7.0",
@@ -261,9 +261,9 @@ dependencies = [
 
 [[package]]
 name = "bixverse-sc"
-version = "0.15.2"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e48fa53224e2c4e5a0e93a9a3b5c36f3be20b4ace711682931a59527c6b31182"
+checksum = "d1269e3cda3271a1e72451941be90822133eb3f6ef709b9031e9818c75176bc4"
 dependencies = [
  "ann-search-rs",
  "approx 0.7.0",
@@ -287,9 +287,9 @@ dependencies = [
 
 [[package]]
 name = "bixverse-sc-data"
-version = "0.15.2"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "03f99eaf60aade9ef7f50fd5b909612dad26bddc8acebe3232e2a1612c0d442c"
+checksum = "549786dbef532231487e1129c4c08327d4bc599b916372d4841808813dd757d1"
 dependencies = [
  "approx 0.7.0",
  "bincode",
@@ -325,9 +325,9 @@ dependencies = [
 
 [[package]]
 name = "bixverse-sparse"
-version = "0.15.2"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5b42b7f15cf1aba4262bc34cc333b1266c9cf1d0ddbeecc0c716116e504fbb24"
+checksum = "73decba0090ef1e5b0785f0f03819508a1637b482aaffb5d33d30dab26be7129"
 dependencies = [
  "bincode",
  "num-traits",
@@ -711,9 +711,9 @@ checksum = "e1d926b4d407d372f141f93bb444696142c29d32962ccbd3531117cf3aa0bfa9"
 
 [[package]]
 name = "edge-rs"
-version = "0.6.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec232fdf7a60de72cd4f81048d2f10d6b4741997cd58302170d031dc6ab9f2ba"
+checksum = "e7a8d2f9e3d6c10bd612391892703695afe0bfaac903b82fd6b3a6f958895979"
 dependencies = [
  "faer",
  "faer-traits",
