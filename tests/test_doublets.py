@@ -43,8 +43,8 @@ def test_parameter_defaults_and_conversion():
     assert rust["e_means_epochs"] is None
 
 
-def test_parameter_defaults_match_bixverse():
-    bixverse_params = pytest.importorskip("bixverse.params")
+def test_parameter_defaults_match_bixverse(bixverse):
+    bixverse_params = bixverse.params
 
     assert ScdblfinderParams().to_rust() == asdict(bixverse_params.ScdblfinderParams())
 
@@ -155,7 +155,7 @@ def test_malformed_compressed_counts_rejected_before_grouping(
     counts = adata.layers["counts"].asformat(sparse_format).copy()
     adata.layers["counts"] = counts
     getattr(counts, buffer)[-1] = -1
-    with pytest.raises(ValueError, match="invalid compressed sparse count buffers"):
+    with pytest.raises(ValueError, match="invalid compressed sparse buffers"):
         scdblfinder(adata, group_by="batch", verbose=False)
 
 
@@ -166,7 +166,7 @@ def test_fractional_sparse_index_buffers_are_rejected(scdblfinder_adata, buffer)
     values = getattr(counts, buffer).astype(np.float64)
     values[1] += 0.5
     setattr(counts, buffer, values)
-    with pytest.raises(ValueError, match="invalid compressed sparse count buffers"):
+    with pytest.raises(ValueError, match="invalid compressed sparse buffers"):
         _counts(scdblfinder_adata, "counts")
 
 
@@ -374,6 +374,8 @@ def test_native_result_contract(scdblfinder_adata):
         ("float64", np.nan, "non-negative integer"),
         ("float64", np.inf, "non-negative integer"),
         ("float64", float(2**32), "fit in uint32"),
+        # 80-bit on x86-64, where a float64 cast would round this to 1.
+        ("longdouble", 1 + np.finfo(np.longdouble).eps, "non-negative integer"),
     ],
 )
 def test_canonical_sparse_counts_reject_lossy_casts(
@@ -403,10 +405,16 @@ def test_native_rejects_malformed_sparse_buffers(scdblfinder_adata, sparse_forma
 @pytest.mark.native
 @pytest.mark.parametrize("sparse_format", ["csr", "csc"])
 @pytest.mark.parametrize("use_defaults", [False, True])
-def test_scdblfinder_matches_bixverse(
-    scdblfinder_adata, tmp_path, sparse_format, use_defaults
+def test_scdblfinder_wrapper_matches_bixverse_wheel(
+    bixverse, scdblfinder_adata, tmp_path, sparse_format, use_defaults
 ):
-    bv = pytest.importorskip("bixverse")
+    """Wrapper consistency, not validation.
+
+    Both sides run the same bixverse-sc engine, so this checks scbix's parameter
+    handling and AnnData plumbing only. It says nothing about agreement with R
+    scDblFinder.
+    """
+    bv = bixverse
     pl = pytest.importorskip("polars")
     from bixverse.params import MinQualityParams
     from bixverse.params import ScdblfinderParams as BixverseParams

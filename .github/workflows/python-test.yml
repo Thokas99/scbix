@@ -19,3 +19,7 @@ jobs:
     with:
       working-directory: .
       package: scbix
+      # Reference packages for the parity tests. bixverse needs Python 3.11, so on
+      # 3.10 the wheel resolves to 0.2.1 and those tests skip on its version.
+      # umap-learn 0.6 breaks sc.pp.neighbors on scanpy 1.11, the scanpy that 3.10 gets.
+      extra-deps: 'bixverse scanpy scikit-learn polars "umap-learn<0.6"'

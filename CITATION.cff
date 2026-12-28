@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: If you use scbix, please cite it as below.
+title: scbix
+type: software
+version: 0.3.0
+date-released: 2026-12-20
+license: MIT
+repository-code: https://github.com/bixverse/scbix
+url: https://bixverse.github.io/scbix/
+authors:
+  - family-names: Lueg
+    given-names: Gregor
+  - family-names: Sirchi
+    given-names: Thomas

@@ -1,0 +1,23 @@
+{
+  "dataset": "PBMC3k raw counts (scanpy.datasets.pbmc3k)",
+  "seed": 0,
+  "n_cells": 500,
+  "n_genes": 1000,
+  "n_neighbours": 15,
+  "n_pair_genes": 100,
+  "min_module_size": 5,
+  "fdr_threshold": 0.05,
+  "models": [
+    "danb",
+    "normal"
+  ],
+  "graph": "exact kNN, unweighted, neighborhood_factor 3 (hotspotsc defaults)",
+  "versions": {
+    "hotspotsc": "1.1.3",
+    "scanpy": "1.12.6",
+    "anndata": "0.13.5",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1"
+  }
+}

@@ -49,11 +49,14 @@ nav:
       - Nearest-neighbour benchmarks: vignettes/knn.md
       - NEBULA differential expression: vignettes/nebula.ipynb
       - Hotspot gene modules: vignettes/hotspot.ipynb
+      - Wilcoxon marker genes: vignettes/wilcoxon_dge.ipynb
       - NEBULA on AnnData (edge-rs): https://bixverse.github.io/edge-rs/vignettes/nebula_anndata/
       - Sanity and Bonsai (bonsai-rs): https://bixverse.github.io/bonsai-rs/guide/
       - UMAP, PaCMAP and t-SNE (manifolds-rs): https://bixverse.github.io/manifolds-rs/vignettes/umap_pacmap/
+  - Benchmarks: benchmarks.md
   - API reference:
       - Tools: api/tl.md
+      - File readers: api/io.md
       - Nearest neighbours: api/knn.md
 
 markdown_extensions:
@@ -74,6 +77,10 @@ plugins:
   - mkdocs-jupyter:
       execute: false
       include: ["vignettes/*.ipynb"]
+      # The plugin reads every .md with jupytext before checking `include`, and
+      # jupytext hands `::: module` directives to pandoc, which warns about
+      # unclosed fenced divs.
+      ignore: ["api/*.md"]
   - mkdocstrings:
       handlers:
         python:

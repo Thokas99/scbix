@@ -187,7 +187,8 @@ def scdblfinder(
 
     Raises:
         TypeError: If inputs or parameters have the wrong types.
-        ValueError: If the selected matrix does not contain raw integer counts.
+        ValueError: If the selected matrix does not contain raw integer counts,
+            or it or one of the groups is all zero.
 
     On completion, ``obs[key_added]`` stores calls; score, CXDS, weighted score,
     and cluster labels use ``_score``, ``_cxds``, ``_weighted``, and ``_cluster``
@@ -205,6 +206,12 @@ def scdblfinder(
     layer = _layer_key(layer)
     matrix, genes = _counts(adata, layer)
     groups = _group_rows(adata, group_by) if group_by is not None else None
+    if groups is not None:
+        # `_counts` only rejects an all-zero matrix; one empty group hangs too.
+        depth = np.asarray(matrix.sum(axis=1)).ravel()
+        for name, rows in groups.items():
+            if not depth[rows].any():
+                raise ValueError(f"Group {name!r} has only zero counts")
 
     def run(counts: CountMatrix, level: int) -> dict[str, Any]:
         return _scbix.scdblfinder(

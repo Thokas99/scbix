@@ -5,8 +5,10 @@ honour `AGENTS.md`. Humans are welcome too.
 
 ## What this repo is
 
-scbix brings Rust single cell methods to AnnData. It is a thin layer: the
-numerics live upstream and scbix wraps them.
+scbix brings Rust single cell methods to AnnData. It is a thin layer: ideally
+the numerics live upstream and scbix wraps them. A kernel may live here when
+AnnData's in-memory layout allows a measurably faster one than upstream's; test
+it against the upstream result.
 
 - `scbix/`: the Python package. `scbix/tl/` holds the AnnData entry points,
   `scbix/_validate.py` the shared input checks, `scbix/_scbix.pyi` the stub for

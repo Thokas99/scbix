@@ -69,7 +69,7 @@ labelled = calls.isin(["SNG", "DBL"])
 pd.crosstab(calls[labelled], adata.obs.loc[labelled, "scDblFinder"])
 
 # %% [markdown]
-# In this run, scDblFinder flagged 1,280 of the 1,565 demuxlet doublets.
+# In this run, scDblFinder flagged 1,285 of the 1,565 demuxlet doublets.
 # Plot the calls alongside the continuous score to see where flagged cells
 # fall in the PBMC embedding.
 
