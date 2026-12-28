@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.2
+
+**Features**
+
+- `tl.milo_nhoods`, `tl.milo_da`, `tl.milo_group_nhoods`, `tl.milo_de`, `tl.milo_group_markers` and `tl.milo_group_de` run Milo neighbourhoods, differential abundance, grouping and MiloDE on AnnData. `EdgerParams`, `MiloDeParams` and `MiloGroupParams` set the parameters.
+
+**Dependencies**
+
+- New: bixverse-methods 0.16.0 and edge-rs 0.6.1.
+
 ## 0.3.1
 
 **Features**

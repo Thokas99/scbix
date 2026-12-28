@@ -19,6 +19,7 @@ results back to h5ad.
 | [`tl.scdblfinder`](api/tl.md#scdblfinder) | bixverse | none | shipped |
 | [`tl.seacells`](api/tl.md#seacells) | bixverse | none | shipped |
 | [`tl.hotspot_autocor`, `tl.hotspot_gene_cor`, `tl.hotspot_modules`](api/tl.md#hotspot) | bixverse | none | shipped |
+| [`tl.milo_nhoods`, `tl.milo_da`, `tl.milo_group_nhoods`, `tl.milo_de`, `tl.milo_group_markers`, `tl.milo_group_de`](api/tl.md#milo) | bixverse | none | shipped |
 | [`tl.rank_genes_groups`](api/tl.md#rank_genes_groups) | scbix | none | shipped |
 | [`tl.find_specific_markers`](api/tl.md#find_specific_markers) | bixverse | none | shipped |
 | [`io.read_h5ad`, `io.read_zarr`, `io.read_mtx`, `io.read_10x_mtx`](api/io.md) | bixverse | none | shipped |
@@ -30,7 +31,7 @@ docstring, maintained there.
 ## Install
 
 ```bash
-uv add scbix                 # scDblFinder, SEACells, Hotspot, Wilcoxon markers and the readers
+uv add scbix                 # scDblFinder, SEACells, Hotspot, Milo, Wilcoxon markers and the readers
 uv add 'scbix[manifolds]'    # UMAP and t-SNE
 uv add 'scbix[edge]'         # NEBULA, edgeR, quasi-binomial; Python 3.11 or later
 uv add 'scbix[bonsai]'       # Sanity and Bonsai
@@ -58,6 +59,7 @@ See the vignettes on [embeddings](vignettes/embeddings.ipynb),
 [metacell construction](vignettes/seacells.ipynb),
 [NEBULA differential expression](vignettes/nebula.ipynb),
 [Hotspot gene modules](vignettes/hotspot.ipynb),
+[Milo neighbourhood DA and DE](vignettes/milo.ipynb),
 [Wilcoxon marker genes](vignettes/wilcoxon_dge.ipynb) and
 [nearest-neighbour benchmarks](vignettes/knn.md), and the
 [benchmarks](benchmarks.md) of a Scanpy workflow with and without scbix. The other

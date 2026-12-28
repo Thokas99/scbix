@@ -7,7 +7,8 @@
 
 scbix brings Rust implementations of single cell methods to AnnData, in memory
 and scanpy style: doublet detection via scDblFinder, SEACells metacells,
-Hotspot gene modules, Wilcoxon marker genes, UMAP and t-SNE from
+Hotspot gene modules, Milo differential abundance and expression, Wilcoxon
+marker genes, UMAP and t-SNE from
 [manifolds-rs](https://github.com/bixverse/manifolds-rs), NEBULA from
 [edge-rs](https://github.com/bixverse/edge-rs) and Sanity/Bonsai from
 [bonsai-rs](https://github.com/bixverse/bonsai-rs), with optional GPU
@@ -42,10 +43,12 @@ distribution on PyPI, so Windows users have to build from source (below).
 
 The base install includes NumPy, SciPy, AnnData, `tl.scdblfinder`,
 `tl.seacells`, `tl.rank_genes_groups`, `tl.find_specific_markers`, the Hotspot
-tools (`tl.hotspot_autocor`, `tl.hotspot_gene_cor`, `tl.hotspot_modules`) and
-the readers (`io.read_h5ad`, `io.read_zarr`, `io.read_mtx`,
-`io.read_10x_mtx`). `io.read_zarr` needs zarr, which anndata installs from
-version 0.12 (Python 3.11 and later).
+tools (`tl.hotspot_autocor`, `tl.hotspot_gene_cor`, `tl.hotspot_modules`), the
+Milo tools (`tl.milo_nhoods`, `tl.milo_da`, `tl.milo_group_nhoods`,
+`tl.milo_de`, `tl.milo_group_markers`, `tl.milo_group_de`) and the readers
+(`io.read_h5ad`, `io.read_zarr`, `io.read_mtx`, `io.read_10x_mtx`).
+`io.read_zarr` needs zarr, which anndata installs from version 0.12 (Python
+3.11 and later).
 The extras pull in the sibling wheels:
 
 | extra | adds | from |
@@ -128,6 +131,19 @@ sb.tl.hotspot_modules(adata, min_size=10)
 Per-gene statistics go to `adata.var["hotspot_*"]`, the pair Z-scores to
 `adata.uns["hotspot"]["gene_cor"]` and modules to
 `adata.var["hotspot_module"]`. See the [tools documentation](docs/api/tl.md).
+
+Test neighbourhoods of the same graph for differential abundance and expression
+with Milo. `design` is a numeric model matrix with one row per sample:
+
+```python
+sb.tl.milo_nhoods(adata, sample_key="sample")
+sb.tl.milo_da(adata, design=design, coef="condition")
+sb.tl.milo_de(adata, design=design, coef="condition")
+```
+
+Membership goes to `adata.obsm["milo"]` and the result tables to
+`adata.uns["milo"]`. See the
+[vignette](https://bixverse.github.io/scbix/vignettes/milo/).
 
 `scbix.knn` re-exports the estimators maintained by
 [ann-search](https://github.com/bixverse/ann-search-rs). Pass a dense NumPy

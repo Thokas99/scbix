@@ -2462,11 +2462,13 @@ dependencies = [
 
 [[package]]
 name = "scbix-py"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "bixverse-core",
+ "bixverse-methods",
  "bixverse-sc",
  "bixverse-sc-data",
+ "edge-rs",
  "faer",
  "num-traits",
  "numpy",

@@ -17,12 +17,26 @@ from ._hotspot import (
     hotspot_gene_cor,
     hotspot_modules,
 )
+from ._milo import (
+    EdgerParams,
+    MiloDeParams,
+    MiloGroupParams,
+    milo_da,
+    milo_de,
+    milo_group_de,
+    milo_group_markers,
+    milo_group_nhoods,
+    milo_nhoods,
+)
 from ._seacells import SeacellsParams, seacells
 from ._wilcoxon import find_specific_markers, rank_genes_groups
 
 __all__ = [
+    "EdgerParams",
     "HotspotParams",
     "KnnParams",
+    "MiloDeParams",
+    "MiloGroupParams",
     "ScdblfinderParams",
     "SeacellsParams",
     "bonsai",
@@ -32,6 +46,12 @@ __all__ = [
     "hotspot_autocor",
     "hotspot_gene_cor",
     "hotspot_modules",
+    "milo_da",
+    "milo_de",
+    "milo_group_de",
+    "milo_group_markers",
+    "milo_group_nhoods",
+    "milo_nhoods",
     "nebula",
     "rank_genes_groups",
     "sanity",

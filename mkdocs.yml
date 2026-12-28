@@ -45,6 +45,7 @@ nav:
       - Doublets and metacells: vignettes/doublets_metacells.md
       - Doublet detection with scDblFinder: vignettes/scdblfinder.ipynb
       - Metacell construction with SEACells: vignettes/seacells.ipynb
+      - Milo neighbourhood DA and DE: vignettes/milo.ipynb
       - Nearest-neighbour benchmarks: vignettes/knn.md
       - NEBULA differential expression: vignettes/nebula.ipynb
       - Hotspot gene modules: vignettes/hotspot.ipynb
