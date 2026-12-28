@@ -16,17 +16,24 @@
 # counts); scbix only moves AnnData in and out.
 #
 # Data: the Tal1 chimera mouse embryo (2,889 cells, 300 genes, 4 samples) from
-# [MiloDE](https://github.com/MarioniLab/miloDE). Export it once with
+# [MiloDE](https://github.com/MarioniLab/miloDE). Download
+# [`sce_mouseEmbryo.rda`](https://github.com/MarioniLab/miloDE/blob/main/data/sce_mouseEmbryo.rda)
+# and export it once with
 # `Rscript export_milo_embryo.R sce_mouseEmbryo.rda data/embryo/`. Install `scbix`,
 # `scanpy` and `matplotlib`.
 
 # %%
+import warnings
+
+warnings.filterwarnings("ignore", message="IProgress not found")
+warnings.filterwarnings("ignore", message="The argument use_rep is deprecated")
+
 import anndata as ad
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import scanpy as sc
-from scipy import io, sparse
+from scipy import sparse
 
 import scbix as sb
 
@@ -41,7 +48,7 @@ import scbix as sb
 d = "data/embryo/"
 obs = pd.read_csv(d + "obs.csv", index_col=0).astype({"sample": str})
 var = pd.read_csv(d + "var.csv", index_col=0)
-counts = sparse.csr_matrix(io.mmread(d + "counts.mtx").T.astype(np.float32))
+counts = sparse.csr_matrix(sb.io.read_mtx(d + "counts.mtx").X.T)
 adata = ad.AnnData(counts.copy(), obs=obs, var=var)
 adata.layers["counts"] = counts
 adata.obsm["X_pca"] = pd.read_csv(d + "pca.csv", index_col=0).to_numpy(np.float32)
@@ -120,8 +127,8 @@ markers.sort_values("p_val").head()
 # %% [markdown]
 # ## 7. Results
 #
-# Anchors coloured by DA log fold change, the strongest per-neighbourhood DE
-# signal, and the group DE volcano.
+# Anchors coloured by DA log fold change, the spatial FDR of every
+# neighbourhood and gene pair, and the group DE volcano.
 
 # %%
 fig, ax = plt.subplots(1, 3, figsize=(14, 4))
@@ -131,10 +138,10 @@ ax[0].scatter(*xy.T, s=2, c="lightgrey")
 sc0 = ax[0].scatter(*xy[a].T, s=14, c=da["log_fc"], cmap="RdBu_r", vmin=-3, vmax=3)
 fig.colorbar(sc0, ax=ax[0], label="DA logFC")
 ax[0].set_title("Neighbourhood DA")
-top = de.sort_values("spatial_fdr").groupby("nhood").head(1)
+hits = de.loc[de["spatial_fdr"] < 0.1, "nhood"].nunique()
 ax[1].hist(-np.log10(de["spatial_fdr"].clip(lower=1e-300)), bins=40)
 ax[1].set_xlabel("-log10 spatial FDR (nhood x gene)")
-ax[1].set_title(f"MiloDE ({top['nhood'].nunique()} nhoods with hits)")
+ax[1].set_title(f"MiloDE ({hits} nhoods with hits)")
 ax[2].scatter(group_de["log_fc"], -np.log10(group_de["p_val"]), s=6)
 ax[2].set_xlabel("logFC")
 ax[2].set_ylabel("-log10 p")

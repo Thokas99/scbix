@@ -20,10 +20,32 @@ use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict};
 /// Raw counts are all MiloDE reads; the derived norm layer is never used.
 const UNUSED_TARGET: f32 = 10_000.0;
 
+/////////////
+// Helpers //
+/////////////
+
+/// Map an upstream error to `ValueError`.
+///
+/// ### Params
+///
+/// * `e` - Upstream error
+///
+/// ### Returns
+///
+/// The Python exception.
 fn err<E: std::fmt::Display>(e: E) -> PyErr {
     PyValueError::new_err(e.to_string())
 }
 
+/// Convert indices to `usize`, rejecting negative ones.
+///
+/// ### Params
+///
+/// * `values` - Indices from Python
+///
+/// ### Returns
+///
+/// The indices, or a `ValueError`.
 fn usize_vec(values: PyReadonlyArray1<'_, i64>) -> PyResult<Vec<usize>> {
     values
         .as_slice()?
@@ -33,6 +55,15 @@ fn usize_vec(values: PyReadonlyArray1<'_, i64>) -> PyResult<Vec<usize>> {
 }
 
 /// Fetch and convert one dict entry.
+///
+/// ### Params
+///
+/// * `dict` - Dict from Python
+/// * `key` - Entry to read
+///
+/// ### Returns
+///
+/// The converted value, or an error if it is missing or of the wrong type.
 fn item<'py, T>(dict: &Bound<'py, PyDict>, key: &str) -> PyResult<T>
 where
     T: for<'a> FromPyObject<'a, 'py>,
@@ -46,6 +77,14 @@ where
 
 /// Rebuild the membership state from its dict. `kth_distances` is unused by
 /// the Milo routines that run from Python and stays empty.
+///
+/// ### Params
+///
+/// * `dict` - `rows`, `cols`, `index_cells`, `sample_counts`, `overlap` and `n_cells`
+///
+/// ### Returns
+///
+/// The upstream neighbourhood state.
 fn nhoods_from(dict: &Bound<'_, PyDict>) -> PyResult<MiloRNhoods> {
     let rows = usize_vec(item(dict, "rows")?)?;
     let cols = usize_vec(item(dict, "cols")?)?;
@@ -63,12 +102,30 @@ fn nhoods_from(dict: &Bound<'_, PyDict>) -> PyResult<MiloRNhoods> {
     })
 }
 
+/// Read the edgeR settings.
+///
+/// ### Params
+///
+/// * `params` - Flat `EdgeRQlParams` mapping
+///
+/// ### Returns
+///
+/// The upstream params, or a `ValueError`.
 fn edger_from(params: &Bound<'_, PyDict>) -> PyResult<EdgeRQlParams> {
     pythonize::depythonize(params.as_any())
         .map_err(|e| PyValueError::new_err(format!("invalid edgeR parameters: {e}")))
 }
 
 /// One coefficient/contrast spec: `coef` indices, or one contrast vector.
+///
+/// ### Params
+///
+/// * `coef` - Design columns to test, or `None` with `contrast`
+/// * `contrast` - One contrast over the design columns, or `None` with `coef`
+///
+/// ### Returns
+///
+/// The upstream test, or a `ValueError` unless exactly one is given.
 fn tested_from(coef: Option<Vec<usize>>, contrast: Option<Vec<f64>>) -> PyResult<Tested> {
     match (coef, contrast) {
         (Some(coef), None) => Ok(Tested::Coef(coef)),
@@ -82,7 +139,19 @@ fn tested_from(coef: Option<Vec<usize>>, contrast: Option<Vec<f64>>) -> PyResult
     }
 }
 
-/// Borrow sparse counts; `cell_major` is true for CSR.
+/// Borrow sparse counts.
+///
+/// ### Params
+///
+/// * `data` - Stored raw counts
+/// * `indices` - Minor-axis index of each stored count
+/// * `indptr` - Run offsets along the compressed axis
+/// * `shape` - `(cells, genes)`
+/// * `cell_major` - `true` for CSR (one run per cell), `false` for CSC
+///
+/// ### Returns
+///
+/// The in-memory counts, or a `ValueError` for invalid buffers.
 fn counts<'a>(
     data: &'a PyReadonlyArray1<'_, u32>,
     indices: &'a PyReadonlyArray1<'_, i32>,
@@ -105,6 +174,15 @@ fn counts<'a>(
     .map_err(err)
 }
 
+/// Convert sparse offsets to `usize`, rejecting negative ones.
+///
+/// ### Params
+///
+/// * `values` - Offsets from Python
+///
+/// ### Returns
+///
+/// The offsets, or a `ValueError`.
 fn usize_vec_ref(values: &PyReadonlyArray1<'_, i64>) -> PyResult<Vec<usize>> {
     values
         .as_slice()?
@@ -113,6 +191,16 @@ fn usize_vec_ref(values: &PyReadonlyArray1<'_, i64>) -> PyResult<Vec<usize>> {
         .collect()
 }
 
+/// Hand an edgeR result to Python.
+///
+/// ### Params
+///
+/// * `py` - GIL token
+/// * `res` - Upstream result
+///
+/// ### Returns
+///
+/// Dict with `genes_to_keep`, `log_fc`, `log_cpm`, `f_stat`, `p_val` and `fdr`.
 fn edger_to_dict<'py>(py: Python<'py>, res: EdgeRDgeRes) -> PyResult<Bound<'py, PyDict>> {
     let out = PyDict::new(py);
     out.set_item("genes_to_keep", res.genes_to_keep.into_pyarray(py))?;
@@ -124,6 +212,16 @@ fn edger_to_dict<'py>(py: Python<'py>, res: EdgeRDgeRes) -> PyResult<Bound<'py, 
     Ok(out)
 }
 
+/// Hand a group-level result to Python.
+///
+/// ### Params
+///
+/// * `py` - GIL token
+/// * `res` - Upstream result
+///
+/// ### Returns
+///
+/// Dict as [edger_to_dict], plus `group`, `sample_ids` and `cell_counts`.
 fn group_res_to_dict<'py>(py: Python<'py>, res: MiloGroupDgeRes) -> PyResult<Bound<'py, PyDict>> {
     let out = edger_to_dict(py, res.dge)?;
     out.set_item("group", res.group)?;
@@ -132,6 +230,15 @@ fn group_res_to_dict<'py>(py: Python<'py>, res: MiloGroupDgeRes) -> PyResult<Bou
     Ok(out)
 }
 
+/// Neighbourhood order from the Python flag.
+///
+/// ### Params
+///
+/// * `second` - Include the neighbours of neighbours
+///
+/// ### Returns
+///
+/// The upstream order.
 fn order_from(second: bool) -> NhoodOrder {
     if second {
         NhoodOrder::Second
@@ -142,6 +249,15 @@ fn order_from(second: bool) -> NhoodOrder {
 
 /// Recompute the DA-guided groups; the grouping is deterministic given `seed`,
 /// so Python stores its inputs instead of the Rust object.
+///
+/// ### Params
+///
+/// * `nhoods` - Neighbourhood state
+/// * `grouping` - `log_fc`, `spatial_fdr`, `da_fdr`, `min_overlap`, `max_lfc_delta` and `seed`
+///
+/// ### Returns
+///
+/// The neighbourhood groups.
 fn groups_from(nhoods: &MiloRNhoods, grouping: &Bound<'_, PyDict>) -> PyResult<MiloNhoodGroups> {
     let log_fc: PyReadonlyArray1<f64> = item(grouping, "log_fc")?;
     let fdr: PyReadonlyArray1<f64> = item(grouping, "spatial_fdr")?;
@@ -158,10 +274,27 @@ fn groups_from(nhoods: &MiloRNhoods, grouping: &Bound<'_, PyDict>) -> PyResult<M
     .map_err(err)
 }
 
-/// Build neighbourhoods from a kNN adjacency (CSR indptr/indices over cells).
+//////////////
+// Bindings //
+//////////////
+
+/// Build neighbourhoods from a kNN adjacency.
 ///
-/// Returns the COO membership, per-sample counts, overlap totals and, if
-/// requested, the greedy-cover selection of neighbourhood indices.
+/// ### Params
+///
+/// * `py` - GIL token
+/// * `knn_indptr` - CSR offsets of the graph, one run per cell
+/// * `knn_indices` - Neighbours of each cell
+/// * `index_cells` - Anchor cells
+/// * `sample_ids` - Sample index per cell
+/// * `n_samples` - Number of samples
+/// * `second_order` - Include the neighbours of neighbours
+/// * `filter_redundant` - Also select a greedy cover
+///
+/// ### Returns
+///
+/// Dict with the COO membership (`rows`, `cols`), `sample_counts`, `overlap` and
+/// `selected` (`None` unless requested).
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn milo_nhoods<'py>(
@@ -216,6 +349,21 @@ pub(crate) fn milo_nhoods<'py>(
 }
 
 /// Per-neighbourhood DA: edgeR QL on the sample counts, then Milo's spatial FDR.
+///
+/// ### Params
+///
+/// * `py` - GIL token
+/// * `nhoods` - Neighbourhood state from Python, see [nhoods_from]
+/// * `n_samples` - Number of samples
+/// * `design` - Row-major `(samples, n_coef)` model matrix
+/// * `n_coef` - Number of design columns
+/// * `coef` - Design columns to test, or `None` with `contrast`
+/// * `contrast` - One contrast over the design columns, or `None` with `coef`
+/// * `edger` - Flat `EdgeRQlParams` mapping
+///
+/// ### Returns
+///
+/// Dict as [edger_to_dict], plus `spatial_fdr`.
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn milo_da<'py>(
@@ -253,6 +401,16 @@ pub(crate) fn milo_da<'py>(
 }
 
 /// Group neighbourhoods by DA direction and overlap.
+///
+/// ### Params
+///
+/// * `py` - GIL token
+/// * `nhoods` - Neighbourhood state from Python, see [nhoods_from]
+/// * `grouping` - Grouping inputs, see [groups_from]
+///
+/// ### Returns
+///
+/// Dict with `assignment` (`-1` for unassigned), `nhood_sizes` and `groups`.
 #[pyfunction]
 pub(crate) fn milo_group_nhoods<'py>(
     py: Python<'py>,
@@ -280,6 +438,31 @@ pub(crate) fn milo_group_nhoods<'py>(
 }
 
 /// MiloDE: sample-replicated edgeR QL within each selected neighbourhood.
+///
+/// ### Params
+///
+/// * `py` - GIL token
+/// * `data` - Stored raw counts
+/// * `indices` - Minor-axis index of each stored count
+/// * `indptr` - Run offsets along the compressed axis
+/// * `shape` - `(cells, genes)`
+/// * `is_csr` - `true` for CSR (one run per cell), `false` for CSC
+/// * `nhoods` - Neighbourhood state from Python, see [nhoods_from]
+/// * `selected` - Neighbourhoods to test, `None` for all
+/// * `sample_ids` - Sample index per cell
+/// * `design` - Row-major `(samples, n_coef)` model matrix
+/// * `n_coef` - Number of design columns
+/// * `coef` - Design columns to test, or `None` with `contrast`
+/// * `contrast` - One contrast over the design columns, or `None` with `coef`
+/// * `min_cells_per_sample` - Cells a sample needs in a neighbourhood
+/// * `min_count` - `filterByExpr` minimum count
+/// * `edger` - Flat `EdgeRQlParams` mapping
+///
+/// ### Returns
+///
+/// Dict with one entry per tested neighbourhood and gene (`nhood`, `gene` and
+/// the statistics) and one per requested neighbourhood (`nhood_ids`, `anchors`,
+/// `status`, `samples`).
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn milo_de<'py>(
@@ -362,6 +545,26 @@ pub(crate) fn milo_de<'py>(
 }
 
 /// Markers of one neighbourhood group against a reference group or the rest.
+///
+/// ### Params
+///
+/// * `py` - GIL token
+/// * `data` - Stored raw counts
+/// * `indices` - Minor-axis index of each stored count
+/// * `indptr` - Run offsets along the compressed axis
+/// * `shape` - `(cells, genes)`
+/// * `is_csr` - `true` for CSR (one run per cell), `false` for CSC
+/// * `nhoods` - Neighbourhood state from Python, see [nhoods_from]
+/// * `grouping` - Grouping inputs, see [groups_from]
+/// * `group` - Target group
+/// * `baseline` - Reference group, `None` for all others
+/// * `sample_ids` - Sample index per cell
+/// * `edger` - Flat `EdgeRQlParams` mapping
+/// * `verbose` - `0` silent, `1` normal, `2` detailed
+///
+/// ### Returns
+///
+/// Dict as [group_res_to_dict].
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn milo_group_markers<'py>(
@@ -403,6 +606,29 @@ pub(crate) fn milo_group_markers<'py>(
 }
 
 /// Design-driven DE within one neighbourhood group.
+///
+/// ### Params
+///
+/// * `py` - GIL token
+/// * `data` - Stored raw counts
+/// * `indices` - Minor-axis index of each stored count
+/// * `indptr` - Run offsets along the compressed axis
+/// * `shape` - `(cells, genes)`
+/// * `is_csr` - `true` for CSR (one run per cell), `false` for CSC
+/// * `nhoods` - Neighbourhood state from Python, see [nhoods_from]
+/// * `grouping` - Grouping inputs, see [groups_from]
+/// * `group` - Group to test
+/// * `sample_ids` - Sample index per cell
+/// * `design` - Row-major `(samples, n_coef)` model matrix
+/// * `n_coef` - Number of design columns
+/// * `coef` - Design columns to test, or `None` with `contrast`
+/// * `contrast` - One contrast over the design columns, or `None` with `coef`
+/// * `edger` - Flat `EdgeRQlParams` mapping
+/// * `verbose` - `0` silent, `1` normal, `2` detailed
+///
+/// ### Returns
+///
+/// Dict as [group_res_to_dict].
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn milo_group_de<'py>(

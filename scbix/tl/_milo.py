@@ -221,6 +221,7 @@ def _buffers(counts: CountMatrix) -> tuple[Any, ...]:
 
 
 def _finish(adata: AnnData, copy: bool) -> AnnData | None:
+    """The return value of an entry point: the copy, or `None`."""
     return adata if copy else None
 
 
@@ -542,7 +543,7 @@ def _group_args(
     group: int,
     sample_key: str | None,
     design: pd.DataFrame | None,
-):
+) -> tuple[dict[str, Any], np.ndarray]:
     """Common checks for the group-level tests."""
     state = _state(adata, key, "grouping")
     n_groups = int(state["nhood_groups"]["group"].max()) + 1
