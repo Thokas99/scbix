@@ -153,7 +153,8 @@ def hotspot_autocor(
             neighbour graph is missing or has unequal neighbours per cell.
 
     References:
-        DeTomaso and Yosef, Cell Systems, 2021.
+        DeTomaso and Yosef, Cell Systems, 2021,
+        doi:10.1016/j.cels.2021.04.005.
     """
     _check_target(adata, key_added, copy)
     params = (hotspot_params or HotspotParams()).to_rust()
@@ -248,8 +249,12 @@ def hotspot_gene_cor(
 
     Raises:
         ValueError: If ``hotspot_autocor`` has not run under ``key_added`` or
-            ran on other cells, ``var_names`` are not unique, or ``genes`` is
-            empty, has duplicates or names absent from ``var_names``.
+            ran on other cells, ``var_names`` are not unique, ``genes`` is
+            empty or has duplicates or names absent from ``var_names``.
+
+    References:
+        DeTomaso and Yosef, Cell Systems, 2021,
+        doi:10.1016/j.cels.2021.04.005.
     """
     _check_target(adata, key_added, copy)
     settings = _autocor_settings(adata, key_added)
@@ -319,6 +324,10 @@ def hotspot_modules(
         ValueError: If ``hotspot_gene_cor`` has not run under ``key_added``,
             the cells or genes changed since, ``var_names`` are not unique,
             ``fdr_threshold`` is outside (0, 1] or ``min_size`` is below one.
+
+    References:
+        DeTomaso and Yosef, Cell Systems, 2021,
+        doi:10.1016/j.cels.2021.04.005.
     """
     _check_target(adata, key_added, copy)
     if not 0 < fdr_threshold <= 1:

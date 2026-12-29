@@ -48,9 +48,13 @@ jobs:
       # Deps come from crates.io, so an sdist may well build. Off until
       # `maturin sdist` plus a clean install has been shown to work.
       sdist: false
-      # manylinux aarch64 wheel, cross-compiled on an x86_64 runner. If it
-      # fails, the publish below is skipped for every platform.
+      # manylinux aarch64 wheel, built natively on an arm runner. If it fails,
+      # the publish below is skipped for every platform. hdf5-static (cmake) and
+      # blosc's C++ snappy have to build for aarch64, so rehearse with a dispatch
+      # before a bump.
       linux-arm64: true
+      # The pypa image ships cmake 4 and gcc 14, enough for hdf5-static and snappy.
+      linux-arm64-manylinux: '2_28'
 
   # The upload has to live here: PyPI trusted publishing cannot name a reusable
   # workflow (pypi/warehouse#11096).

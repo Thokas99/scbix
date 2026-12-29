@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "scbix"
-description = "Rust implementations of single cell methods for AnnData: UMAP and t-SNE via manifolds-rs, NEBULA via edge-rs, Sanity and Bonsai via bonsai-rs, scDblFinder and SEACells via Bixverse, and kNN estimators from ann-search."
+description = "Rust implementations of single cell methods for AnnData: UMAP and t-SNE via manifolds-rs, NEBULA, edgeR and edgeR quasi-binomial via edge-rs, Sanity and Bonsai via bonsai-rs, scDblFinder and SEACells via Bixverse, and kNN estimators from ann-search."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [
@@ -20,6 +20,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Programming Language :: Rust",
     "Programming Language :: Python :: Implementation :: CPython",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
@@ -31,14 +32,15 @@ Repository = "https://github.com/bixverse/scbix"
 
 [project.optional-dependencies]
 # `scbix.tl.umap` / `scbix.tl.tsne`.
-manifolds = ["manifolds-rs[anndata]>=0.7.3"]
-# `scbix.tl.nebula`. edge-rs needs Python >= 3.11; on 3.10 the extra installs nothing.
-nebula = ["edge-rs[anndata]>=0.2.0; python_version >= '3.11'"]
+manifolds = ["manifolds-rs[anndata]>=0.10.0"]
+# `scbix.tl.nebula`, `edger` and `edger_binomial`. edge-rs needs Python >= 3.11; on 3.10 the extra installs nothing.
+edge = ["edge-rs[anndata]>=0.4.0; python_version >= '3.11'"]
+nebula = ["scbix[edge]"]  # the extra's former name
 # `scbix.tl.sanity` / `scbix.tl.bonsai`.
-bonsai = ["bonsai-rs[anndata]>=0.4.0"]
+bonsai = ["bonsai-rs[anndata]>=0.4.1"]
 # `scbix.knn`.
-knn = ["ann-search>=0.8.0"]
-all = ["scbix[manifolds,nebula,bonsai,knn]"]
+knn = ["ann-search>=0.8.1"]
+all = ["scbix[manifolds,edge,bonsai,knn]"]
 
 [dependency-groups]
 dev = [
@@ -47,10 +49,16 @@ dev = [
     "ruff>=0.9",
     "click>=8.1",
     "ty>=0.0.1",
-    "ann-search>=0.8.0",
-    "manifolds-rs[anndata]>=0.7.3",
-    "edge-rs[anndata]>=0.2.0; python_version >= '3.11'",
-    "bonsai-rs[anndata]>=0.4.0",
+    "ann-search>=0.8.1",
+    "manifolds-rs[anndata]>=0.10.0",
+    "edge-rs[anndata]>=0.4.0; python_version >= '3.11'",
+    "bonsai-rs[anndata]>=0.4.1",
+    # Reference implementations for tests/test_wilcoxon.py and benchmarks/wilcoxon_dge.py.
+    "scanpy>=1.13; python_version >= '3.13'",
+    "illico>=0.7; python_version >= '3.13'",
+    "psutil>=5.9",
+    # Writes the blosc h5ad in tests/test_io.py.
+    "hdf5plugin>=4",
     "bixverse>=0.5.1; python_version >= '3.11'",
     "palantir>=1.4.5; python_version >= '3.13'",
 ]
@@ -60,9 +68,9 @@ docs = [
     "mkdocs-jupyter>=0.25",
     "mkdocs-material>=9.5",
     "mkdocstrings[python]>=0.27",
-    "manifolds-rs[anndata]>=0.7.3",
-    "edge-rs[anndata]>=0.2.0; python_version >= '3.11'",
-    "bonsai-rs[anndata]>=0.4.0",
+    "manifolds-rs[anndata]>=0.10.0",
+    "edge-rs[anndata]>=0.4.0; python_version >= '3.11'",
+    "bonsai-rs[anndata]>=0.4.1",
 ]
 # Executes `docs/vignettes/*.py` into their `.ipynb` twins: `dev/vignettes.py`.
 vignettes = [
@@ -74,7 +82,7 @@ vignettes = [
     "nbformat>=5.10",
     # 1.13 for the built-in `sc.pp.harmony_integrate`; it needs Python 3.13.
     "scanpy[leiden]>=1.13; python_version >= '3.13'",
-    "manifolds-rs[anndata]>=0.7.3",
+    "manifolds-rs[anndata]>=0.10.0",
 ]
 
 [tool.maturin]

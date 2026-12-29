@@ -7,6 +7,7 @@ from runpy import run_path
 import numpy as np
 import pytest
 from click.testing import CliRunner
+from packaging.version import Version
 
 _benchmark = run_path(Path(__file__).resolve().parents[1] / "benchmarks" / "knn.py")
 main = _benchmark["main"]
@@ -37,7 +38,11 @@ def test_click_help_and_validation() -> None:
 
 def test_cli_limits_late_loaded_threadpools() -> None:
     pytest.importorskip("ann_search")
-    pytest.importorskip("scanpy")
+    scanpy = pytest.importorskip("scanpy")
+    if Version(scanpy.__version__) < Version("1.13"):
+        pytest.skip(
+            "benchmarks/knn.py needs scanpy >= 1.13 for sc.pp.neighbors(use=...)"
+        )
     result = CliRunner().invoke(
         main,
         [

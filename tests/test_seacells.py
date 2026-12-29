@@ -22,8 +22,8 @@ def cells():
     return cells
 
 
-def test_parameter_defaults_match_bixverse():
-    bixverse_params = pytest.importorskip("bixverse.params")
+def test_parameter_defaults_match_bixverse(bixverse):
+    bixverse_params = bixverse.params
 
     assert SeacellsParams(n_sea_cells=8).to_rust() == asdict(
         bixverse_params.SeacellsParams(n_sea_cells=8)
@@ -151,8 +151,14 @@ def test_view_and_existing_output(cells):
     assert cells.uns["seacells"]["params"]["k"] == 25
 
 
-def test_matches_bixverse_wheel(cells, tmp_path):
-    bv = pytest.importorskip("bixverse")
+def test_wrapper_matches_bixverse_wheel(bixverse, cells, tmp_path):
+    """Wrapper consistency, not validation.
+
+    Both sides run the same bixverse-sc engine, so this checks scbix's parameter
+    handling and AnnData plumbing only. It says nothing about agreement with the
+    original SEACells.
+    """
+    bv = bixverse
     pl = pytest.importorskip("polars")
     sparse = pytest.importorskip("scipy.sparse")
     n = cells.n_obs

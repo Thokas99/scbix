@@ -20,7 +20,9 @@ from beartype import beartype
 EXTERNAL: dict[str, tuple[str, str, str]] = {
     "tsne": ("manifolds_rs", "manifolds", ""),
     "umap": ("manifolds_rs", "manifolds", ""),
-    "nebula": ("edge_rs", "nebula", " (edge-rs needs Python >= 3.11)"),
+    "nebula": ("edge_rs", "edge", " (edge-rs needs Python >= 3.11)"),
+    "edger": ("edge_rs", "edge", " (edge-rs needs Python >= 3.11)"),
+    "edger_binomial": ("edge_rs", "edge", " (edge-rs needs Python >= 3.11)"),
     "bonsai": ("bonsai_rs._anndata", "bonsai", ""),
     "sanity": ("bonsai_rs._anndata", "bonsai", ""),
 }

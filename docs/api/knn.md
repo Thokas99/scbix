@@ -29,3 +29,7 @@ if sb.knn.gpu_available():
         adata, use="obsm.X_pca", transformer=sb.knn.ExhaustiveGpuIndex(n_neighbors=15)
     )
 ```
+
+::: scbix.knn
+    options:
+      members: false

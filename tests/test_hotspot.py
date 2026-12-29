@@ -72,8 +72,8 @@ def _graph(a):
     ).astype(np.float32)
 
 
-def test_parameter_defaults_match_bixverse():
-    bixverse_params = pytest.importorskip("bixverse.params")
+def test_parameter_defaults_match_bixverse(bixverse):
+    bixverse_params = bixverse.params
     wheel = asdict(bixverse_params.HotspotParams())
 
     assert HotspotParams().to_rust() == {k: wheel[k] for k in asdict(HotspotParams())}
@@ -107,6 +107,23 @@ def test_autocor_rejects_non_integer_counts(hotspot_adata):
     assert "scDblFinder" not in str(err.value)
 
 
+def _constant_depth(a):
+    """Valid non-zero counts with 100 UMIs in every cell."""
+    rng = np.random.default_rng(3)
+    x = rng.multinomial(100, np.ones(a.n_vars) / a.n_vars, size=a.n_obs)
+    return sparse.csr_matrix(x, dtype=np.int32)
+
+
+@pytest.mark.parametrize("model", ["danb", "normal", "bernoulli"])
+def test_constant_library_size_gives_finite_statistics(hotspot_adata, model):
+    hotspot_adata.layers["counts"] = _constant_depth(hotspot_adata)
+    params = HotspotParams(model=model)
+    sb.tl.hotspot_autocor(hotspot_adata, hotspot_params=params, verbose=False)
+    sb.tl.hotspot_gene_cor(hotspot_adata, genes=_STRUCTURED, verbose=False)
+    assert np.isfinite(hotspot_adata.var[["hotspot_c", "hotspot_z"]]).all(axis=None)
+    assert np.isfinite(hotspot_adata.uns["hotspot"]["gene_cor"]["z"]).all()
+
+
 def test_autocor_rejects_ragged_graph(hotspot_adata):
     dist = hotspot_adata.obsp["distances"].tolil()
     dist[0, dist.rows[0][0]] = 0
@@ -125,8 +142,14 @@ def test_autocor_requires_neighbors(hotspot_adata):
         sb.tl.hotspot_autocor(hotspot_adata, verbose=False)
 
 
-def test_autocor_matches_bixverse_wheel(hotspot_adata):
-    bv = pytest.importorskip("bixverse")
+def _cp10k(counts: sparse.csr_matrix) -> np.ndarray:
+    """The wheel's `norm` values. Hotspot reads only library sizes from them."""
+    lib = np.repeat(np.asarray(counts.sum(axis=1)).ravel(), np.diff(counts.indptr))
+    return (counts.data / lib * 1e4).astype(np.float32)
+
+
+def test_autocor_matches_bixverse_wheel(bixverse, hotspot_adata):
+    bv = bixverse
     sb.tl.hotspot_autocor(hotspot_adata, verbose=False)
     counts = hotspot_adata.layers["counts"]
     idx, dist = _graph(hotspot_adata)
@@ -134,6 +157,7 @@ def test_autocor_matches_bixverse_wheel(hotspot_adata):
 
     expected = bv._bixverse.mc_hotspot_autocor(
         counts.data.astype(np.float32),
+        _cp10k(counts),
         counts.indices.astype(np.uint32),
         counts.indptr.astype(np.int64),
         counts.shape,
@@ -182,8 +206,8 @@ def test_gene_cor_rejects_unknown_or_duplicate_genes(hotspot_adata, genes):
         sb.tl.hotspot_gene_cor(hotspot_adata, genes=genes, verbose=False)
 
 
-def test_gene_cor_matches_bixverse_wheel(hotspot_adata):
-    bv = pytest.importorskip("bixverse")
+def test_gene_cor_matches_bixverse_wheel(bixverse, hotspot_adata):
+    bv = bixverse
     genes = _NOISE[:2] + _STRUCTURED
     sb.tl.hotspot_autocor(hotspot_adata, verbose=False)
     sb.tl.hotspot_gene_cor(hotspot_adata, genes=genes, verbose=False)
@@ -192,6 +216,7 @@ def test_gene_cor_matches_bixverse_wheel(hotspot_adata):
 
     expected = bv._bixverse.mc_hotspot_gene_cor(
         counts.data.astype(np.float32),
+        _cp10k(counts),
         counts.indices.astype(np.uint32),
         counts.indptr.astype(np.int64),
         counts.shape,
@@ -275,8 +300,8 @@ def test_modules_rejects_out_of_range(hotspot_adata, kwargs):
         sb.tl.hotspot_modules(a, **kwargs)
 
 
-def test_modules_matches_bixverse_wheel(hotspot_adata):
-    bv = pytest.importorskip("bixverse")
+def test_modules_matches_bixverse_wheel(bixverse, hotspot_adata):
+    bv = bixverse
     a = _with_gene_cor(hotspot_adata)
     sb.tl.hotspot_modules(a, min_size=3)
 

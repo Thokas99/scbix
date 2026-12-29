@@ -18,7 +18,7 @@
 # mixed model to raw counts, with cells nested within donors. This keeps the
 # cell-level measurements while modelling donor-to-donor variation.
 #
-# Install it with `uv add 'scbix[nebula]'`. edge-rs requires Python 3.11 or
+# Install it with `uv add 'scbix[edge]'`. edge-rs requires Python 3.11 or
 # later; Scanpy is not needed.
 
 # %%
