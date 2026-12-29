@@ -5065,6 +5065,7 @@ vignettes = [
     { name = "matplotlib", version = "3.11.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "nbclient" },
     { name = "nbformat" },
+    { name = "palantir", marker = "python_full_version >= '3.13'" },
     { name = "scanpy", extra = ["leiden"], marker = "python_full_version >= '3.13'" },
 ]
 
@@ -5087,7 +5088,7 @@ provides-extras = ["all", "bonsai", "edge", "knn", "manifolds", "nebula"]
 [package.metadata.requires-dev]
 dev = [
     { name = "ann-search", specifier = ">=0.8.1" },
-    { name = "bixverse", marker = "python_full_version >= '3.11'", specifier = ">=0.5.1" },
+    { name = "bixverse", marker = "python_full_version >= '3.11'", specifier = ">=0.6.0" },
     { name = "bonsai-rs", extras = ["anndata"], specifier = ">=0.4.1" },
     { name = "click", specifier = ">=8.1" },
     { name = "edge-rs", extras = ["anndata"], marker = "python_full_version >= '3.11'", specifier = ">=0.4.0" },
@@ -5119,6 +5120,7 @@ vignettes = [
     { name = "matplotlib", specifier = ">=3.8" },
     { name = "nbclient", specifier = ">=0.10" },
     { name = "nbformat", specifier = ">=5.10" },
+    { name = "palantir", marker = "python_full_version >= '3.13'", specifier = ">=1.4.5" },
     { name = "scanpy", extras = ["leiden"], marker = "python_full_version >= '3.13'", specifier = ">=1.13" },
 ]
 

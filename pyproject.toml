@@ -59,7 +59,9 @@ dev = [
     "psutil>=5.9",
     # Writes the blosc h5ad in tests/test_io.py.
     "hdf5plugin>=4",
-    "bixverse>=0.5.1; python_version >= '3.11'",
+    # Parity tests; keep in step with MIN_BIXVERSE in tests/conftest.py.
+    "bixverse>=0.6.0; python_version >= '3.11'",
+    # tests/test_palantir.py. Below 3.13 it would pull in a scanpy older than 1.13.
     "palantir>=1.4.5; python_version >= '3.13'",
 ]
 # mkdocstrings reads the installed package: `maturin develop --release` first.
@@ -82,6 +84,7 @@ vignettes = [
     "nbformat>=5.10",
     # 1.13 for the built-in `sc.pp.harmony_integrate`; it needs Python 3.13.
     "scanpy[leiden]>=1.13; python_version >= '3.13'",
+    "palantir>=1.4.5; python_version >= '3.13'",
     "manifolds-rs[anndata]>=0.10.0",
 ]
 
