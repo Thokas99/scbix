@@ -7,8 +7,8 @@
 
 scbix brings Rust implementations of single cell methods to AnnData, in memory
 and scanpy style: doublet detection via scDblFinder, SEACells metacells,
-Hotspot gene modules, Milo differential abundance and expression, Wilcoxon
-marker genes, UMAP and t-SNE from
+Palantir pseudotime and fate probabilities, Hotspot gene modules, Milo
+differential abundance and expression, Wilcoxon marker genes, UMAP and t-SNE from
 [manifolds-rs](https://github.com/bixverse/manifolds-rs), NEBULA from
 [edge-rs](https://github.com/bixverse/edge-rs) and Sanity/Bonsai from
 [bonsai-rs](https://github.com/bixverse/bonsai-rs), with optional GPU
@@ -42,9 +42,10 @@ Prebuilt wheels exist for macOS and Linux only, on x86_64 and arm64/aarch64
 distribution on PyPI, so Windows users have to build from source (below).
 
 The base install includes NumPy, SciPy, AnnData, `tl.scdblfinder`,
-`tl.seacells`, `tl.rank_genes_groups`, `tl.find_specific_markers`, the Hotspot
-tools (`tl.hotspot_autocor`, `tl.hotspot_gene_cor`, `tl.hotspot_modules`), the
-Milo tools (`tl.milo_nhoods`, `tl.milo_da`, `tl.milo_group_nhoods`,
+`tl.seacells`, `tl.palantir`, `tl.rank_genes_groups`,
+`tl.find_specific_markers`, the Hotspot tools
+(`tl.hotspot_autocor`, `tl.hotspot_gene_cor`, `tl.hotspot_modules`), the Milo
+tools (`tl.milo_nhoods`, `tl.milo_da`, `tl.milo_group_nhoods`,
 `tl.milo_de`, `tl.milo_group_markers`, `tl.milo_group_de`) and the readers
 (`io.read_h5ad`, `io.read_zarr`, `io.read_mtx`, `io.read_10x_mtx`).
 `io.read_zarr` needs zarr, which anndata installs from version 0.12 (Python
@@ -117,6 +118,18 @@ sb.tl.seacells(adata, seacells_params=sb.tl.SeacellsParams(n_sea_cells=500))
 
 Assignments are stored in `adata.obs["seacells"]` and fit diagnostics in
 `adata.uns["seacells"]`. See the [tools documentation](docs/api/tl.md).
+
+Run Palantir from an early cell to get pseudotime and fate probabilities.
+Terminal states are detected unless you pass `terminal_states`:
+
+```python
+sb.tl.palantir(adata, early_cell="cell_barcode")  # on adata.obsm["X_pca"]
+```
+
+Results go under the palantir package's own keys, so its plotting functions work
+on them: `adata.obs["palantir_pseudotime"]`, `adata.obs["palantir_entropy"]` and
+`adata.obsm["palantir_fate_probabilities"]`. See the
+[vignette](https://bixverse.github.io/scbix/vignettes/palantir_fates/).
 
 Find gene modules that vary smoothly over the `sc.pp.neighbors` graph with
 Hotspot, on raw counts in `adata.layers["counts"]`:

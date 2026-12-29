@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3
+
+**Features**
+
+- `tl.palantir` runs Palantir pseudotime and fate probabilities on an AnnData embedding and writes the keys of the palantir package, so its own functions read them. `PalantirParams` sets the parameters.
+
 ## 0.3.2
 
 **Features**

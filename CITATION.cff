@@ -3,7 +3,7 @@ message: If you use scbix, please cite it as below.
 title: scbix
 type: software
 version: 0.3.3
-date-released: 2026-12-28
+date-released: 2026-12-29
 license: MIT
 repository-code: https://github.com/bixverse/scbix
 url: https://bixverse.github.io/scbix/
