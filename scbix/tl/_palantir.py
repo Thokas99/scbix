@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -21,12 +22,17 @@ from ._params import CONF, KnnParams, check_ranges
 # bixverse's `PalantirParams` default neighbour count for the diffusion graph.
 _DEFAULT_K = 15
 
-# Same checks as bixverse's Python layer; the engine validates the rest.
+# name -> (low, high, low_open, high_open); `None` values are skipped.
 _PALANTIR_RANGES = {
     "n_dcs": (3, None, False, True),
     "n_eigs": (3, None, False, True),
+    "geodesic_knn": (6, None, False, True),
     "num_waypoints": (1, None, False, True),
+    "max_iterations": (2, None, False, True),
     "branch_prob_threshold": (0, 1, False, False),
+    "lanczos_basis_size": (1, None, False, True),
+    "lanczos_max_restarts": (1, None, False, True),
+    "lanczos_tol": (0, None, True, True),
 }
 
 
@@ -40,28 +46,19 @@ class PalantirParams:
     second graph on the multiscale space, sized by ``geodesic_knn``.
 
     Attributes:
-        n_dcs: Usable diffusion components to compute, 10 as in bixverse. With
-            ``n_eigs=None`` the eigengap rule (largest gap between consecutive
-            eigenvalues, falling back to 3, as in palantir's
-            ``determine_multiscale_space``) chooses among the ``n_dcs + 1``
-            eigenvalues computed. A larger ``n_dcs`` therefore widens the
-            window compared with palantir's tutorial, which computes 5
-            eigenvectors. Auto-detection of terminal states can be less
-            reliable at the default; a lower ``n_dcs`` (4 on palantir's marrow
-            data) helped in one tested case, which is not a general rule.
+        n_dcs: Diffusion components to compute, the trivial one excluded.
+            palantir's ``n_components`` includes it, so its 5 is 4 here. Try a
+            lower value if terminal states are not detected.
         n_eigs: Eigenvectors to retain, the trivial one included, so ``3``
             leaves two components. ``None`` picks the count from the largest
             eigengap.
         geodesic_knn: Neighbours of the geodesic graph, self included.
-        num_waypoints: Target waypoint count. Memory is about 14.4 KB per cell
-            at 1200 waypoints (around 14 GB at 1M cells) and scales with the
-            waypoint count.
+            bixverse calls it ``knn``.
+        num_waypoints: Target waypoint count. Memory grows with the waypoints
+            times the cells.
         scale_components: Min-max scale each multiscale component to [0, 1].
-        use_early_cell_as_start: Use ``early_cell`` as given. palantir's
-            ``run_palantir`` defaults to ``False`` and moves it to the nearest
-            diffusion-map boundary cell, so the same ``early_cell`` can give
-            different results there. The cell a run used is written to
-            ``uns["palantir_start_cell"]``.
+        use_early_cell_as_start: Use ``early_cell`` as given. ``False`` moves it
+            to the nearest diffusion-map boundary cell, palantir's default.
         max_iterations: Iteration cap of the pseudotime refinement.
         branch_prob_threshold: Fate probabilities below this are zeroed
             without renormalising, so rows can sum to less than one.
@@ -102,54 +99,45 @@ class PalantirParams:
 @beartype
 def palantir(
     adata: AnnData,
-    early_cell: str,
     *,
+    early_cell: str,
     terminal_states: list[str] | None = None,
     palantir_params: PalantirParams | None = None,
     use_rep: RepRef = "X_pca",
     seed: int = 42,
     copy: bool = False,
 ) -> AnnData | None:
-    """Fit Palantir on an embedding in `adata.obsm`.
+    """Fit Palantir pseudotime and fate probabilities on an embedding.
 
-    Results go under the keys of the palantir package (1.4.5), so its own
-    functions run on them: `select_branch_cells`, `plot_branch_selection`,
-    `plot_terminal_state_probs` and `plot_palantir_results`. Existing values
-    under these keys are replaced.
-
-    - `obs["palantir_pseudotime"]`, `obs["palantir_entropy"]`
-    - `obsm["palantir_fate_probabilities"]`: DataFrame indexed by `obs_names`,
-      one column per terminal state (the terminal cell's name)
-    - `uns["palantir_waypoints"]`: waypoint cell names
-    - `uns["palantir_start_cell"]`: the start cell the run used, which is
-      `early_cell` unless `use_early_cell_as_start=False`
-
-    Fate probabilities below `branch_prob_threshold` are set to zero without
-    renormalising, so a row can sum to less than one; lower the threshold to
-    keep more mass, or use `select_branch_cells(eps=...)` to choose branch
-    cells. Entropy is computed before the threshold.
-
-    Palantir's plots need `obsm["X_umap"]`, or `embedding_basis=` pointing at
-    another embedding. Gene trends and MAGIC imputation are not covered.
+    Results go under the keys of the palantir package, so its own functions
+    (`select_branch_cells`, `plot_palantir_results`, ...) run on them. The
+    embedding is borrowed when it is already C-contiguous float32: do not
+    mutate it during the call.
 
     Args:
-        adata: AnnData containing a dense embedding, for example diffusion or
-            PCA components.
+        adata: AnnData containing a dense embedding.
         early_cell: `obs_names` entry of the early cell.
-        terminal_states: `obs_names` of the terminal cells. `None` detects them
-            and raises if it finds none, where palantir returns no fate
-            probabilities. If it raises, pass the states, raise
-            `num_waypoints` or try a lower `n_dcs` (see `PalantirParams`).
-        palantir_params: Trajectory and neighbour settings.
+        terminal_states: `obs_names` of the terminal cells. `None` detects them.
+        palantir_params: Trajectory and neighbour settings. `None` uses the
+            defaults.
         use_rep: Embedding name or an AnnData `A.obsm[...]` accessor.
         seed: Seed for the neighbour search, eigensolver and waypoint sampler.
         copy: Return an annotated copy.
 
     Returns:
-        The annotated copy when requested, otherwise None.
+        The annotated copy when requested, otherwise None. Writes
+        `obs["palantir_pseudotime"]`, `obs["palantir_entropy"]`,
+        `obsm["palantir_fate_probabilities"]` (a DataFrame with one column per
+        terminal cell), `uns["palantir_waypoints"]`,
+        `uns["palantir_start_cell"]`, and the parameters and fit diagnostics to
+        `uns["palantir"]`. Existing outputs are replaced.
 
     Raises:
-        ValueError: If the embedding, cell names or settings are invalid.
+        ValueError: If the embedding, cell names or settings are invalid, or no
+            terminal state is detected.
+
+    References:
+        Setty et al., Nat. Biotechnol., 2019, doi:10.1038/s41587-019-0068-4.
     """
     if adata.is_view and not copy:
         raise ValueError("Palantir cannot annotate an AnnData view; use copy=True")
@@ -186,6 +174,12 @@ def palantir(
         params,
         seed,
     )
+    if not result["eigen_converged"]:
+        warnings.warn(
+            "the diffusion eigensolver did not converge, so the pseudotime and fate "
+            "probabilities are unreliable; raise lanczos_max_restarts",
+            stacklevel=2,
+        )
 
     target = adata.copy() if copy else adata
     target.obs["palantir_pseudotime"] = result["pseudotime"]
@@ -199,4 +193,13 @@ def palantir(
         target.obs_names.take(result["waypoints"]), dtype=str
     )
     target.uns["palantir_start_cell"] = str(target.obs_names[result["start_cell"]])
+    target.uns["palantir"] = {
+        "params": {**params, "use_rep": use_rep, "seed": seed},
+        "n_iter": result["n_iter"],
+        "converged": result["converged"],
+        "eigen_converged": result["eigen_converged"],
+        "eigen_residual": result["eigen_residual"],
+        "repair_edges": result["repair_edges"],
+        "stranded_waypoints": result["stranded_waypoints"],
+    }
     return target if copy else None

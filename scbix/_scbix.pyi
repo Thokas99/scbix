@@ -79,8 +79,11 @@ class _PalantirResult(TypedDict):
     terminal_states: list[int]
     waypoints: list[int]
     start_cell: int
+    n_iter: int
     converged: bool
     eigen_converged: bool
+    eigen_residual: float
+    repair_edges: int
     stranded_waypoints: int
 
 def palantir(

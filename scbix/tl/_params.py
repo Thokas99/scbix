@@ -62,13 +62,13 @@ def check_ranges(
 @beartype(conf=CONF)
 @dataclass(frozen=True, kw_only=True, slots=True)
 class KnnParams:
-    """Nearest-neighbour settings, shared by scDblFinder and SEACells.
+    """Nearest-neighbour settings, shared by scDblFinder, SEACells and Palantir.
 
     Field names and defaults match the kNN fields of the bixverse params.
 
     Attributes:
         k: Number of neighbours. `None` takes the method's default: automatic
-            (`0`) for scDblFinder, 25 for SEACells.
+            (`0`) for scDblFinder, 25 for SEACells, 15 for Palantir.
         knn_method: Nearest-neighbour search.
         ann_dist: Distance metric.
         n_trees: Annoy: number of trees.

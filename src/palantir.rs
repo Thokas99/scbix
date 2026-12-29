@@ -25,8 +25,8 @@ use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict};
 /// ### Returns
 ///
 /// Dict with `pseudotime` and `entropy` per cell, `branch_probs` (cells by
-/// terminal states), `terminal_states`, `waypoints` and `start_cell` as 0-based rows, plus
-/// the convergence diagnostics.
+/// terminal states), `terminal_states`, `waypoints` and `start_cell` as 0-based
+/// rows, plus the refinement, eigensolver and graph diagnostics.
 #[pyfunction]
 pub(crate) fn palantir<'py>(
     py: Python<'py>,
@@ -69,8 +69,11 @@ pub(crate) fn palantir<'py>(
     out.set_item("terminal_states", res.terminal_states)?;
     out.set_item("start_cell", res.start_cell)?;
     out.set_item("waypoints", res.waypoints)?;
+    out.set_item("n_iter", res.iterations)?;
     out.set_item("converged", res.converged)?;
     out.set_item("eigen_converged", res.eigen_converged)?;
+    out.set_item("eigen_residual", res.eigen_residual)?;
+    out.set_item("repair_edges", res.repair_edges)?;
     out.set_item("stranded_waypoints", res.stranded_waypoints)?;
     Ok(out)
 }
